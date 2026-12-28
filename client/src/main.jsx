@@ -13,12 +13,14 @@ import { SCHOOL } from './school.js';
 import { SchoolProvider } from './SchoolContext.jsx';
 
 const Landing = lazy(() => import('./pages/Landing.jsx'));
+const StartSchool = lazy(() => import('./pages/StartSchool.jsx'));
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     {/* "user" turns animations off for people who ask their device for less motion. */}
     <MotionConfig reducedMotion="user">
-      {SCHOOL ? (
+      {SCHOOL === 'start' && <Suspense fallback={null}><StartSchool /></Suspense>}
+      {SCHOOL && SCHOOL !== 'start' && (
         <BrowserRouter basename={`/${SCHOOL}`}>
           <SchoolProvider>
             <AuthProvider>
@@ -26,9 +28,8 @@ createRoot(document.getElementById('root')).render(
             </AuthProvider>
           </SchoolProvider>
         </BrowserRouter>
-      ) : (
-        <Suspense fallback={null}><Landing /></Suspense>
       )}
+      {!SCHOOL && <Suspense fallback={null}><Landing /></Suspense>}
     </MotionConfig>
   </StrictMode>
 );

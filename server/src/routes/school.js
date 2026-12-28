@@ -2,8 +2,8 @@
 import { Router } from 'express';
 import { log } from '../activityLog.js';
 import { today } from '../dates.js';
-import { isDemo } from '../config.js';
 import { query } from '../db.js';
+import { isDemoSchool } from '../demoMode.js';
 import { HttpError } from '../errors.js';
 import { announceToAll } from '../live.js';
 import { requireLogin, requireRole } from '../middleware/auth.js';
@@ -33,7 +33,7 @@ router.get('/school/:picture', async (req, res) => {
   const picture = toChoice(req.params.picture, PICTURES, 'Picture');
   const school = await readSchool();
   if (!school[picture]) throw new HttpError(404, 'There is no picture here.');
-  sendFile(res, school[picture], school[picture]);
+  await sendFile(res, school[picture], school[picture]);
 });
 
 const onlyAdmin = [requireLogin, requireRole('admin')];
@@ -55,7 +55,7 @@ router.put('/school', onlyAdmin, async (req, res) => {
   };
   // The name and texts are the first thing the next visitor sees, so in the public demo only the look can change.
   const look = ['main_color', 'accent_color', 'style', 'building'];
-  if (isDemo) for (const column of Object.keys(changes)) if (!look.includes(column)) delete changes[column];
+  if (isDemoSchool()) for (const column of Object.keys(changes)) if (!look.includes(column)) delete changes[column];
 
   await query(`UPDATE school SET ${Object.keys(changes).map((column) => `${column} = ?`).join(', ')}`, Object.values(changes));
   await log(req.user, 'Changed the school’s name, look or home page');

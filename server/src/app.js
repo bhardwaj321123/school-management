@@ -10,8 +10,9 @@ import { handleErrors, HttpError } from './errors.js';
 import { openLiveStream } from './live.js';
 import { safetyHeaders } from './middleware/safetyHeaders.js';
 import { requireLogin } from './middleware/auth.js';
-import { inSchool } from './db.js';
-import { chooseSchool, listSchools, readSchool, waitForSchools } from './schools.js';
+import { chooseSchool, listedSchools } from './schools.js';
+import schoolListRoutes from './routes/schoolList.js';
+import signupRoutes from './routes/signup.js';
 import authRoutes from './routes/auth.js';
 import userRoutes from './routes/users.js';
 import classRoutes from './routes/classes.js';
@@ -21,6 +22,7 @@ import quizRoutes from './routes/quizzes.js';
 import homeworkRoutes from './routes/homework.js';
 import examRoutes from './routes/exams.js';
 import importRoutes from './routes/imports.js';
+import feeRoutes from './routes/fees.js';
 import insightRoutes from './routes/insights.js';
 import adminRoutes from './routes/admin.js';
 import materialRoutes from './routes/materials.js';
@@ -53,13 +55,9 @@ app.use('/api', rateLimit({
 }));
 app.use(express.json());
 app.use(cookieParser());
-app.use('/api', waitForSchools);
 
-// The start page lists the schools, so that people can pick their own.
-app.get('/api/schools', async (req, res) => {
-  const codes = await listSchools();
-  res.json(await Promise.all(codes.map((code) => inSchool(code, async () => ({ code, ...(await readSchool()) })))));
-});
+app.get('/api/schools', async (req, res) => res.json(await listedSchools()));
+app.use('/api/signup', signupRoutes);
 
 // Everything else belongs to one school: /api/school1/students, /api/school2/students, ...
 const school = express.Router();
@@ -79,6 +77,8 @@ school.use(quizRoutes);
 school.use(homeworkRoutes);
 school.use(examRoutes);
 school.use(importRoutes);
+school.use(feeRoutes);
+school.use(schoolListRoutes);
 school.use(insightRoutes);
 school.use(materialRoutes);
 school.use(messageRoutes);

@@ -29,6 +29,11 @@ export function toText(value, label, maxLength) {
   return value.trim();
 }
 
+export function toEmail(value) {
+  const text = toText(value, 'Email', 150).toLowerCase();
+  return toPattern(text, /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[a-z]{2,}$/, 'This does not look like an email address.');
+}
+
 // For values with a fixed shape, such as a time or a colour.
 export function toPattern(value, pattern, message) {
   if (typeof value !== 'string' || !pattern.test(value)) throw new HttpError(400, message);

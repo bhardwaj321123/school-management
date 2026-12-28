@@ -1,6 +1,6 @@
 import {
   BookOpen, CalendarCheck, CalendarDays, ChartNoAxesColumn, FileText, Flag, GraduationCap, History, House, Landmark, LogOut, MessageCircleQuestion, Newspaper,
-  MessagesSquare, Palette, Presentation, School, SlidersHorizontal, Star, Trophy, UserCheck, Users, Wallet,
+  MessagesSquare, Palette, Presentation, ReceiptIndianRupee, School, SlidersHorizontal, Star, Trophy, UserCheck, Users, Wallet,
 } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useEffect, useState } from 'react';
@@ -37,16 +37,17 @@ const LINKS = {
   messages: ['/messages', 'Messages', MessagesSquare],
   people: ['/users', 'Accounts', Users],
   salaries: ['/salaries', 'Salaries', Wallet],
+  fees: ['/fees', 'Fees', ReceiptIndianRupee],
   rules: ['/rules', 'School rules', SlidersHorizontal],
   activity: ['/activity', 'Activity log', History],
 };
 const SCHOOL_WORK = ['attendance', 'lessons', 'homework', 'quizzes', 'race', 'marks'];
 const MENUS = {
-  admin: ['home', 'school', 'news', 'classes', 'teachers', 'students', ...SCHOOL_WORK, 'clubs', 'messages', 'people', 'salaries', 'look', 'rules', 'activity'],
-  principal: ['home', 'school', 'news', 'classes', 'teachers', 'students', ...SCHOOL_WORK, 'clubs'],
+  admin: ['home', 'school', 'news', 'classes', 'teachers', 'students', ...SCHOOL_WORK, 'clubs', 'messages', 'people', 'fees', 'salaries', 'look', 'rules', 'activity'],
+  principal: ['home', 'school', 'news', 'classes', 'teachers', 'students', ...SCHOOL_WORK, 'clubs', 'fees'],
   teacher: ['home', 'school', 'news', 'timetable', 'classes', ...SCHOOL_WORK, 'students', 'clubs', 'messages', 'salaries'],
-  student: ['home', 'school', 'news', 'timetable', 'myClass', ...SCHOOL_WORK, 'clubs', 'report', 'reviews'],
-  parent: ['home', 'school', 'news', 'report', 'messages', 'ratings', 'timetable', 'myClass', ...SCHOOL_WORK, 'clubs'],
+  student: ['home', 'school', 'news', 'timetable', 'myClass', ...SCHOOL_WORK, 'clubs', 'report', 'reviews', 'fees'],
+  parent: ['home', 'school', 'news', 'report', 'messages', 'fees', 'ratings', 'timetable', 'myClass', ...SCHOOL_WORK, 'clubs'],
 };
 
 export default function Layout() {
@@ -54,6 +55,9 @@ export default function Layout() {
   const { school } = useSchool();
   const navigate = useNavigate();
   const { pathname } = useLocation();
+
+  // A new page starts at its top, also if the page before was scrolled down.
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 
   async function handleLogout() {
     await logout();

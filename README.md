@@ -17,10 +17,10 @@ This is a December 2026 rebuild of an earlier project whose source code was lost
 | Role | Can do |
 |---|---|
 | **Student** | Take timed quizzes, hand in homework and written answers as PDF or photos, open lessons, see own timetable, attendance, marks and report card, join clubs, rate own teachers |
-| **Parent** | See each child's day, attendance, marks, homework, quiz results and teachers' remarks, print the report card, chat one-to-one with each teacher, choose clubs, rate the teachers and score the students of the class |
+| **Parent** | See each child's day, fees and receipts, attendance, marks, homework, quiz results and teachers' remarks, print the report card, chat one-to-one with each teacher, choose clubs, rate the teachers and score the students of the class |
 | **Teacher** | In their own classes: mark attendance, create quizzes, set homework, upload lectures and notes, enter exam marks, mark answers, write remarks and class news, chat with parents. Can read, but not change, the work of the class's other teachers. Sees the own week and checks in for the day |
 | **Principal** | Read everything about classes and students, check and correct teacher attendance, read the ratings of teachers, write school news, choose the film for cinema day |
-| **Admin** | Edit everything above, manage accounts, sections, the timetable and clubs, decide who may edit attendance and when, record salaries, read the activity log and the chats |
+| **Admin** | Edit everything above, manage accounts, sections, the timetable and clubs, decide who may edit attendance and when, ask for fees and record payments, record salaries, fill the whole school from one Excel file, read the activity log and the chats |
 
 Everyone can edit their own profile and photo. Names, emails and classes are changed by an admin.
 
@@ -94,16 +94,27 @@ Google sign-in works only for an email address that an admin has already added, 
 
 ## Put it online
 
-**A demo for everyone.** The `Dockerfile` puts the app and a small MySQL in one container, so it runs on any host that takes Docker, also one with only 512 MB of memory:
+There are three ways, from the quickest to the most serious.
+
+**1. A demo for everyone.** The `Dockerfile` puts the app and a small MySQL in one container, so it runs on any host that takes Docker, also one with only 512 MB of memory:
 
 ```
 docker build -t school-demo .
 docker run -p 4000:4000 school-demo
 ```
 
-It runs with `DEMO_MODE=true`. Visitors choose a role instead of typing a password. The data is made new at every start and every 3 hours. Visitors cannot change passwords, accounts, the school's name or texts, and no files are kept, because strangers could put anything there. On a free host the first visit after a quiet time is slow, because the host has to start the container again.
+It runs with `DEMO_MODE=true`: visitors of School 1 and School 2 choose a role instead of typing a password. The data is made new at every start, and after somebody has changed something. Visitors cannot change passwords, accounts, the school's name or texts, and no files are kept, because strangers could put anything there.
 
-**A real school.** Use a MySQL server with backups and a host with a disk that keeps `server/uploads`. Build the client, then set these in `server/.env` or on the host's settings page:
+**2. A test version that people use like the real product, for free.** The two demo schools are there too, but anyone can also start their own school with real logins, and its data stays. `render.yaml` holds the settings for [Render](https://render.com). Free hosts lose their disk at every restart, so the data and the uploaded files are in a free MySQL-compatible database at [TiDB Cloud](https://tidbcloud.com).
+
+1. TiDB Cloud: make a free *Starter* instance (MySQL-compatible) in Singapore. Under *Connect*, make a password and note the host, user and password.
+2. [Brevo](https://www.brevo.com): make a free account, confirm a sender address and make an API key. It sends the emails for new passwords and new schools.
+3. Render: choose *New > Blueprint* and this repository. Render asks for the values from steps 1 and 2. The first start takes a few minutes, because it fills the demo schools.
+4. Open the address that Render shows and start a school with your own email.
+
+The app sleeps after 15 minutes without visitors. The next visitor waits about a minute. To delete a test school, run `npm run school:remove -- <code> <code>` on your computer with the settings of the online database.
+
+**3. A real school.** Use a MySQL server with backups and a host with a disk that keeps `server/uploads`. Build the client, then set these in `server/.env` or on the host's settings page:
 
 | Setting | Value |
 |---|---|
@@ -112,6 +123,7 @@ It runs with `DEMO_MODE=true`. Visitors choose a role instead of typing a passwo
 | `JWT_SECRET` | a long random text. The server does not start with an easy one |
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD` | your database, with a password of your own |
 | `DB_SSL` | `true` if the database is on another machine |
+| `BREVO_API_KEY`, `MAIL_FROM`, `PUBLIC_URL` | for the emails with a link to a new password. Without them, the login page sends people to the school office |
 | `TRUST_PROXY` | how many servers of the host pass each request on, often `1`. If it is too low, all visitors look like one to the login limit. If it is too high, a visitor can fake an address |
 
 Do not run `db:reset` there. Add the school with `npm run school:add`. The accounts of the demo schools all have the same public password.
@@ -137,7 +149,10 @@ A request passes three checks:
 
 | To read about | Open |
 |---|---|
-| The tables | `server/db/schema.sql` |
+| The tables | `server/db/schema.sql`, and what was added later in `server/db/updates/` |
+| Fees | `server/src/routes/fees.js`, `client/src/pages/Fees.jsx`, `client/src/components/FeeSheet.jsx` |
+| Filling a school from one Excel file | `server/src/routes/schoolList.js`, `server/src/understandSchoolList.js` |
+| Starting a school, and links in emails | `server/src/routes/signup.js`, `server/src/emailLinks.js`, `server/src/mail.js` |
 | The API | `server/src/routes/` |
 | Who can see which class and student | `server/src/access.js` |
 | Which school a request belongs to | `server/src/db.js` and `server/src/schools.js` |
@@ -166,6 +181,9 @@ A request passes three checks:
 - **Important changes go to an activity log** that nobody can edit in the app.
 - **Uploaded files have random names on the server's disk.** Downloads go through a route that checks permission.
 - **Salary entries cannot be edited or deleted.** A mistake is fixed by adding an entry for the difference. Amounts use `DECIMAL`, because floating-point numbers are not exact.
+- **Fees are a log, like salaries.** One row says what a student has to pay, and each payment is a row of its own. What is left is always calculated, never stored, so it cannot be wrong. While a payment is saved, its fee is locked, so two payments at the same moment cannot both be the last one.
+- **New versions keep the data.** At every start, each school gets the files from `server/db/updates/` that it does not have yet.
+- **A link for a new password stores nothing.** It is a signed text with the user and `token_version`. A new password raises that number, so the link works only once. The answer is the same whether or not the email has an account.
 - **Password guessing is slowed down.** After 10 wrong passwords, an account is locked for that internet address for 15 minutes. The answer to a wrong password is the same, and takes as long, when the email does not exist, so nobody can find out who has an account.
 - **Uploaded lists are read in a separate thread** (`server/src/readUpload.js`) with a limit on time and memory, one at a time. A file made to do harm can stop that thread, but not the server.
 - **The browser runs only the app's own scripts.** `server/src/middleware/safetyHeaders.js` sends that rule with each page. It is a second wall: React already shows everything that people type as plain text.
@@ -177,6 +195,7 @@ A request passes three checks:
 - Photos of printed lists are read well enough to check and correct. Handwriting is not. Old `.xls` files must be saved as `.xlsx` first.
 - The times of the periods and breaks are fixed in `server/src/timetable.js`. An admin can change what happens in a period, but not when it starts.
 - When a teacher is absent, the app does not find a substitute by itself.
-- There is no password reset by email. An admin sets a new password.
+- A new password by email needs the email settings under "Put it online". Without them, an admin sets a new password.
 - Uploaded files are not scanned for viruses.
+- Fees are recorded, not collected: paying online would need an account at a payment company.
 - Files are on local disk and live updates are kept in memory, so the app runs on one server, not several.

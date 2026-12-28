@@ -5,10 +5,11 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import bcrypt from 'bcryptjs';
 import { addDays, timeNow, today, weekdayOf } from '../src/dates.js';
-import { isDemo } from '../src/config.js';
 import { query } from '../src/db.js';
+import { hasDemo } from '../src/demoMode.js';
 import { describeClass } from '../src/grades.js';
 import { CINEMA_WEEKDAY } from '../src/timetable.js';
+import { storesFilesInDatabase } from '../src/config.js';
 import { uploadFolder } from '../src/uploads.js';
 import {
   ABOUT_ME, CLUBS, FILMS, FIRST_NAMES, LAST_NAMES, LEVELS, PARENT_COMMENTS, SCHOOL_NEWS, TEACHER_COMMENTS,
@@ -38,15 +39,18 @@ async function insertMany(target, rows) {
 
 const hoursAgo = (hours) => new Date(Date.now() - hours * 3_600_000).toISOString().slice(0, 19).replace('T', ' ');
 
+let uploads; // [name, content]
 async function saveUpload(extension, content) {
   const storedName = `${randomUUID()}${extension}`;
   await writeFile(path.join(uploadFolder(), storedName), content);
+  uploads.push([storedName, content]);
   return storedName;
 }
 
 // The argument is one of the schools in demoSchools.js.
 export async function seed({ school, randomStart, people }) {
   randomState = randomStart;
+  uploads = [];
   await mkdir(uploadFolder(), { recursive: true });
   const passwordHash = await bcrypt.hash('password123', 10);
   const firstName = (name) => name.split(' ')[0];
@@ -151,7 +155,7 @@ export async function seed({ school, randomStart, people }) {
   const attendance = [];
   const teacherDays = [];
   const allTeachers = [...new Set(sections.flatMap((row) => row.teachers.map((teacher) => teacher.id)))];
-  const schoolIsOpen = weekdayOf(today()) !== 7 && (isDemo || timeNow() > '08:45');
+  const schoolIsOpen = weekdayOf(today()) !== 7 && (hasDemo || timeNow() > '08:45');
   let date = addDays(today(), 1);
   for (let daysAgo = 0; daysAgo <= 40; daysAgo++) {
     if (daysAgo === 0) date = today();
@@ -379,4 +383,32 @@ export async function seed({ school, randomStart, people }) {
     ...allTeachers.map((id) => [id, lastMonth, id === sunita ? '45000.00' : `${38 + Math.floor(random() * 14)}000.00`, paidOn, null, admin]),
     [sunita, lastMonth, '-500.00', paidOn, 'Correction: overpaid', admin],
   ]);
+
+  // ---- Fees: last term is mostly paid, the next one has just been asked for ----
+  const dues = []; // [student, title, amount, due date, admin]
+  const paid = []; // [index in dues, amount, paid on, method, note, admin]
+  const pay = (amount, daysAgo, method = pick(['upi', 'upi', 'cash', 'bank', 'card'])) => paid.push([dues.length - 1, amount, addDays(today(), -daysAgo), method, null, admin]);
+  for (const schoolClass of sections) {
+    const tuition = 9000 + schoolClass.gradeOrder * 500;
+    for (const studentId of schoolClass.students) {
+      dues.push([studentId, 'Tuition, last term', tuition, addDays(today(), -40), admin]);
+      const dice = random();
+      if (studentId === kabir || dice < 0.86) pay(tuition, 41 + Math.floor(random() * 15));
+      else if (dice < 0.94) pay(tuition / 2, 30 + Math.floor(random() * 8));
+      dues.push([studentId, 'Tuition, this term', tuition, addDays(today(), 12), admin]);
+      if (studentId !== kabir && random() < 0.35) pay(tuition, Math.floor(random() * 9));
+    }
+  }
+  for (const studentId of class9A.students) {
+    dues.push([studentId, 'Science museum trip', 850, addDays(today(), -2), admin]);
+    if (studentId === kabir) pay(400, 6, 'cash');
+    else if (random() < 0.7) pay(850, 5);
+  }
+  const dueIds = await insertMany('fee_dues (student_id, title, amount, due_date, created_by)', dues);
+  await insertMany('fee_payments (due_id, amount, paid_on, method, note, recorded_by)', paid.map(([due, ...rest]) => [dueIds[due], ...rest]));
+
+  if (storesFilesInDatabase) {
+    await insertMany('files (name, size)', uploads.map(([name, content]) => [name, Buffer.byteLength(content)]));
+    await insertMany('file_parts (name, part, data)', uploads.map(([name, content]) => [name, 0, Buffer.from(content)]));
+  }
 }

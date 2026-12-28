@@ -4,7 +4,7 @@ import { after, before, test } from 'node:test';
 
 process.env.DEMO_MODE = 'true'; // must be set before the app is loaded
 const { anonymous, idOf, loginAs, query, tearDown } = await import('./helpers.js');
-const { resetDemo } = await import('../src/demo.js');
+const { resetDemo, resetIfNeeded } = await import('../src/demo.js');
 
 const API = '/api/school1';
 let admin;
@@ -47,4 +47,14 @@ test('a reset brings the first data back, and requests wait for it', async () =>
   await reset;
   assert.equal((await query("SELECT id FROM news WHERE title = 'Hello'")).length, 0);
   await admin.get(`${API}/users`).expect(200); // the login still works
+});
+
+test('the demo is made new only after a change, and when it has been quiet for a while', async () => {
+  const look = { main_color: '#224466', accent_color: '#ffcc00', style: 'modern', building: 'courtyard', name: 'x' };
+  const color = async () => (await anonymous().get(`${API}/school`)).body.main_color;
+  await admin.put(`${API}/school`).send(look).expect(204);
+  await resetIfNeeded();
+  assert.equal(await color(), '#224466'); // somebody is still using it
+  await resetIfNeeded(Date.now() + 11 * 60_000);
+  assert.equal(await color(), '#8c2531');
 });

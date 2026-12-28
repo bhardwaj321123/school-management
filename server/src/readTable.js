@@ -41,7 +41,7 @@ export async function readTable(file) {
     throw new HttpError(400, 'This file could not be read. It may be damaged or password-protected.');
   }
   rows = rows.map((row) => row.slice(0, MAX_COLUMNS).map((cell) => String(cell ?? '').trim().slice(0, MAX_CELL))).filter((row) => row.some(Boolean));
-  if (rows.length > MAX_ROWS) throw new HttpError(400, `The file has more than ${MAX_ROWS} rows. Use one file for each class.`);
+  if (rows.length > MAX_ROWS) throw new HttpError(400, `The file has more than ${MAX_ROWS} rows. Split it into smaller files.`);
   if (rows.length === 0) {
     throw new HttpError(400, 'No text was found in this file. If it is a scanned PDF, upload a photo of the page instead.');
   }

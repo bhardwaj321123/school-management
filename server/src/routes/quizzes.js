@@ -272,7 +272,7 @@ router.get('/attempt-files/:fileId', async (req, res) => {
   if (!file) throw new HttpError(404, 'File not found.');
   if (STAFF.includes(req.user.role)) await checkClassAccess(req.user, file.class_id);
   else if (!(await canSeeStudent(req.user, file.student_id))) throw new HttpError(403, 'You do not have access to this file.');
-  sendFile(res, file.stored_name, file.file_name);
+  await sendFile(res, file.stored_name, file.file_name);
 });
 
 // ---- Leaderboard ----

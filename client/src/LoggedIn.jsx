@@ -9,6 +9,7 @@ import ClassPage from './pages/ClassPage.jsx';
 import Classes from './pages/Classes.jsx';
 import Clubs from './pages/Clubs.jsx';
 import ExamForm from './pages/ExamForm.jsx';
+import Fees from './pages/Fees.jsx';
 import Home from './pages/Home.jsx';
 import Homework from './pages/Homework.jsx';
 import HomeworkSubmissions from './pages/HomeworkSubmissions.jsx';
@@ -24,8 +25,10 @@ import Ratings from './pages/Ratings.jsx';
 import { FamilyReport, StudentReport } from './pages/Report.jsx';
 import Rules from './pages/Rules.jsx';
 import Salaries from './pages/Salaries.jsx';
+import SchoolList from './pages/SchoolList.jsx';
 import SchoolPage from './pages/SchoolPage.jsx';
 import SchoolSettings from './pages/SchoolSettings.jsx';
+import { FeeReceipt, StudentFees } from './pages/StudentFees.jsx';
 import Students from './pages/Students.jsx';
 import Teacher from './pages/Teacher.jsx';
 import Teachers from './pages/Teachers.jsx';
@@ -58,6 +61,12 @@ export default function LoggedIn({ user }) {
             <Route path="/lessons" element={<Lessons />} />
             <Route path="/account" element={<Account />} />
 
+            {user.role !== 'teacher' && (
+              <>
+                <Route path="/fees" element={<Fees />} />
+                <Route path="/fees/:studentId/receipts/:paymentId" element={<FeeReceipt />} />
+              </>
+            )}
             {user.role === 'student' && <Route path="/quizzes/:quizId" element={<TakeQuiz />} />}
             {!isStaff(user) && <Route path="/report" element={<FamilyReport />} />}
             {!isStaff(user) && <Route path="/ratings" element={<Ratings />} />}
@@ -81,6 +90,7 @@ export default function LoggedIn({ user }) {
             )}
             {isLeader(user) && (
               <>
+                <Route path="/fees/:studentId" element={<StudentFees />} />
                 <Route path="/teachers" element={<Teachers />} />
                 <Route path="/teachers/:teacherId" element={<Teacher />} />
               </>
@@ -88,6 +98,7 @@ export default function LoggedIn({ user }) {
             {user.role === 'admin' && (
               <>
                 <Route path="/users" element={<Users />} />
+                <Route path="/users/import" element={<SchoolList />} />
                 <Route path="/school/edit" element={<SchoolSettings />} />
                 <Route path="/rules" element={<Rules />} />
                 <Route path="/activity" element={<Activity />} />

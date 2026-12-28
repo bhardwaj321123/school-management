@@ -48,7 +48,7 @@ router.post(
 router.get('/materials/:materialId/file', async (req, res) => {
   const material = await findMaterial(req);
   if (!material.stored_name) throw new HttpError(404, 'There is no file here.');
-  sendFile(res, material.stored_name, material.file_name);
+  await sendFile(res, material.stored_name, material.file_name);
 });
 
 router.delete('/materials/:materialId', requireRole(...EDITORS), async (req, res) => {

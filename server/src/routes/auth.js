@@ -2,12 +2,15 @@ import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { Router } from 'express';
 import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
-import { isDemo } from '../config.js';
 import { currentSchool, query } from '../db.js';
+import { isDemoSchool } from '../demoMode.js';
+import { makeLink, readLink } from '../emailLinks.js';
 import { HttpError } from '../errors.js';
 import { emailFromGoogle } from '../google.js';
 import { disconnect } from '../live.js';
+import { canSendMail, sendMail } from '../mail.js';
 import { clearLoginCookie, notInDemo, requireLogin, sendLoginCookie } from '../middleware/auth.js';
+import { canReceiveMail } from '../loginNames.js';
 import { hashPassword } from '../passwords.js';
 import { toText } from '../validate.js';
 
@@ -20,11 +23,14 @@ const failedLogins = (limit, keyGenerator) => rateLimit({
   limit,
   keyGenerator,
   skipSuccessfulRequests: true,
-  skip: () => isDemo, // everyone knows the demo's password, and a joker could lock the others out
+  skip: () => isDemoSchool(), // everyone knows the demo's password, and a joker could lock the others out
   message: { error: 'Too many failed logins. Try again in 15 minutes.' },
 });
 const address = (req) => ipKeyGenerator(req.ip);
-const account = (req) => req.user?.email ?? String(req.body?.email ?? '').trim().toLowerCase().slice(0, 150);
+function account(req) {
+  const email = req.user?.email ?? req.body?.email;
+  return typeof email === 'string' ? email.trim().toLowerCase().slice(0, 150) : '';
+}
 const loginLimit = [
   failedLogins(100, address),
   failedLogins(10, (req) => `${address(req)} ${currentSchool()} ${account(req)}`),
@@ -47,7 +53,9 @@ router.post('/login', loginLimit, async (req, res) => {
 });
 
 // The login page asks for this to know whether to show the Google button, or the buttons of the public demo.
-router.get('/config', (req, res) => res.json({ googleClientId: process.env.GOOGLE_CLIENT_ID || null, isDemo }));
+router.get('/config', (req, res) => res.json({
+  googleClientId: process.env.GOOGLE_CLIENT_ID || null, isDemo: isDemoSchool(), canResetPassword: canSendMail,
+}));
 
 // Google proves the email address. The account itself must already exist:
 // a stranger with a Google account cannot sign up to the school.
@@ -78,6 +86,45 @@ router.put('/password', requireLogin, notInDemo, loginLimit, async (req, res) =>
   disconnect(user.id);
   sendLoginCookie(res, { ...user, token_version: user.token_version + 1 });
   res.status(204).end();
+});
+
+// ---- Forgot password ----
+const PURPOSE = 'new-password';
+const resetLimit = [
+  rateLimit({ windowMs: 60 * 60 * 1000, limit: 30, keyGenerator: address, message: { error: 'Too many tries. Please wait an hour.' } }),
+  // Three emails an hour for one account, so nobody can fill another person's mailbox. Further ones are not announced.
+  rateLimit({ windowMs: 60 * 60 * 1000, limit: 3, keyGenerator: (req) => `${currentSchool()} ${account(req)}`, handler: (req, res) => res.status(204).end() }),
+];
+
+router.post('/forgot', notInDemo, resetLimit, async (req, res) => {
+  const email = toText(req.body?.email, 'Email', 150);
+  if (!canSendMail) throw new HttpError(503, 'This server cannot send emails yet. Please ask the school office.');
+  const [user] = await query('SELECT * FROM users WHERE email = ? AND is_active', [email]);
+  // The answer is the same for every email and does not wait, so nobody can find out who has an account.
+  res.status(204).end();
+  if (!user || !canReceiveMail(user.email)) return;
+
+  const link = makeLink(`/${currentSchool()}/new-password`, PURPOSE, { school: currentSchool(), userId: user.id, version: user.token_version }, 30);
+  await sendMail({
+    to: user.email,
+    subject: 'Choose a new password',
+    text: `Hello ${user.name},\n\nopen this link to choose a new password. It works once, for 30 minutes:\n\n${link}\n\nIf you did not ask for this, you can ignore this email. Your password stays the same.`,
+  }).catch((error) => console.error('No email for a new password:', error.message));
+});
+
+// The link holds token_version, which goes up with every new password. So a link stops working after it was used.
+router.post('/new-password', notInDemo, async (req, res) => {
+  const { school, userId, version } = readLink(req.body?.token, PURPOSE);
+  const passwordHash = await hashPassword(req.body.password);
+  const result = school === currentSchool() && (await query(
+    'UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ? AND token_version = ? AND is_active',
+    [passwordHash, userId, version]
+  ));
+  if (!result?.affectedRows) throw new HttpError(400, 'This link was already used. Please ask for a new one.');
+  disconnect(userId);
+  const [user] = await query('SELECT * FROM users WHERE id = ?', [userId]);
+  sendLoginCookie(res, user);
+  res.json(publicFields(user));
 });
 
 // Never send the whole row: it holds the password hash.

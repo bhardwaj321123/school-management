@@ -4,7 +4,7 @@ import { visibleClasses, visibleStudents } from '../access.js';
 import { today } from '../dates.js';
 import { query } from '../db.js';
 import { requireClassAccess, requireRole, STAFF } from '../middleware/auth.js';
-import { editWarnings, salaryWarnings, studentWarnings } from '../warnings.js';
+import { editWarnings, feeWarnings, salaryWarnings, studentWarnings } from '../warnings.js';
 
 const router = Router();
 
@@ -48,7 +48,9 @@ router.get('/classes/:classId/attendance/trend', requireRole(...STAFF), requireC
 });
 
 router.get('/warnings', async (req, res) => {
-  const warnings = await studentWarnings(await visibleStudents(req.user));
+  const students = await visibleStudents(req.user);
+  const warnings = await studentWarnings(students);
+  if (req.user.role === 'parent' && students.length > 0) warnings.push(...(await feeWarnings(students)));
   if (req.user.role === 'admin') warnings.push(...(await salaryWarnings()), ...(await editWarnings()));
   warnings.sort((a, b) => Number(b.serious) - Number(a.serious));
   res.json(warnings);

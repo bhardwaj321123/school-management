@@ -20,7 +20,7 @@ export function today() {
 }
 
 export function formatMoney(amount) {
-  return Number(amount).toLocaleString('en-IN', { style: 'currency', currency: 'INR' });
+  return Number(amount).toLocaleString('en-IN', { style: 'currency', currency: 'INR', trailingZeroDisplay: 'stripIfInteger' });
 }
 
 // groupBy([{ subject: 'Maths' }, ...], 'subject') -> { Maths: [...], ... }

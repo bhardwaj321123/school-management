@@ -53,7 +53,7 @@ router.get('/photos/:userId', async (req, res) => {
   const id = toId(req.params.userId);
   const found = (await visiblePhotos(req.user)).find((row) => row.id === id);
   if (!found) throw new HttpError(404, 'There is no photo to show.');
-  sendFile(res, found.photo, found.photo);
+  await sendFile(res, found.photo, found.photo);
 });
 
 export default router;

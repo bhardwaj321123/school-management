@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import Avatar from '../components/Avatar.jsx';
 import ImportPanel from '../components/ImportPanel.jsx';
+import NewLogins from '../components/NewLogins.jsx';
 import Status from '../components/Status.jsx';
 import WeekTable from '../components/WeekTable.jsx';
 import { plural } from '../format.js';
@@ -101,27 +102,5 @@ function AddStudents({ section, onAdded }) {
       {error && <div className="alert alert-danger" role="alert">{error}</div>}
       {logins && <NewLogins logins={logins} onClose={() => setLogins(null)} />}
     </>
-  );
-}
-
-function NewLogins({ logins, onClose }) {
-  // Excel runs a cell that starts with = + - or @ as a formula. The ' in front makes it plain text.
-  const quote = (text) => `"${text.replace(/^[=+@-]/, "'$&").replaceAll('"', '""')}"`;
-  const csv = ['Name,Email,Password', ...logins.map((row) => [row.name, row.email, row.password].map(quote).join(','))].join('\n');
-  return (
-    <section className="panel">
-      <h2>{logins.length} accounts created</h2>
-      <p>Save these passwords now. They cannot be shown again.</p>
-      <table className="table">
-        <thead><tr><th>Name</th><th>Email</th><th>Password</th></tr></thead>
-        <tbody>
-          {logins.map((row) => <tr key={row.email}><td>{row.name}</td><td>{row.email}</td><td><code>{row.password}</code></td></tr>)}
-        </tbody>
-      </table>
-      <div className="toolbar">
-        <a className="btn btn-primary" download="new-students.csv" href={`data:text/csv;charset=utf-8,${encodeURIComponent(csv)}`}>Download as CSV</a>
-        <button className="btn btn-outline-dark" onClick={onClose}>I have saved them</button>
-      </div>
-    </section>
   );
 }

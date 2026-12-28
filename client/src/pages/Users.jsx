@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import Avatar from '../components/Avatar.jsx';
@@ -58,7 +59,10 @@ export default function Users() {
           onCancel={() => setEditing(null)}
         />
       ) : (
-        <p><button className="btn btn-primary" onClick={() => setEditing({})}>Add person</button></p>
+        <div className="toolbar">
+          <button className="btn btn-primary" onClick={() => setEditing({})}>Add person</button>
+          <Link className="btn btn-outline-dark" to="/users/import">Add the school from a file</Link>
+        </div>
       )}
       {error && <div className="alert alert-danger" role="alert">{error}</div>}
       <div className="toolbar">

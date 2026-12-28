@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { useFetch } from '../useFetch.js';
 import Avatar from './Avatar.jsx';
 
-const PAGES = { attendance: '/attendance', marks: '/marks', homework: '/homework', salary: '/salaries' };
+const PAGES = { attendance: '/attendance', marks: '/marks', homework: '/homework', salary: '/salaries', fees: '/fees' };
 
 // The rules behind these are in server/src/warnings.js.
 export default function Warnings({ studentId, showNames }) {

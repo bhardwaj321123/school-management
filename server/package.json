@@ -11,6 +11,7 @@
     "start": "node --env-file-if-exists=.env src/index.js",
     "db:reset": "node --env-file-if-exists=.env db/reset.js",
     "school:add": "node --env-file-if-exists=.env db/addSchool.js",
+    "school:remove": "node --env-file-if-exists=.env db/removeSchool.js",
     "test": "node --env-file=.env --import ./test/env.js --test --test-concurrency=1 \"test/*.test.js\""
   },
   "dependencies": {

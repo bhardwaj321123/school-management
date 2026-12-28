@@ -88,6 +88,23 @@ function homeworkWarnings(total) {
   return total < 2 ? [] : [{ about: 'homework', serious: false, text: `${total} pieces of homework are overdue` }];
 }
 
+// For parents only: the office has its own page for this.
+export async function feeWarnings(students) {
+  const overdue = await query(
+    `SELECT d.student_id, d.title, d.due_date FROM fee_dues d
+     LEFT JOIN fee_payments p ON p.due_id = d.id
+     WHERE d.due_date < ? AND d.student_id IN (${students.map(() => '?').join(', ')})
+     GROUP BY d.id, d.student_id, d.title, d.due_date, d.amount, d.discount
+     HAVING COALESCE(SUM(p.amount), 0) < d.amount - d.discount
+     ORDER BY d.due_date`,
+    [today(), ...students.map((student) => student.id)]
+  );
+  return overdue.map(({ student_id: id, title }) => {
+    const { name, class_name: className } = students.find((student) => student.id === id);
+    return { about: 'fees', serious: false, student_id: id, name, class_name: className, text: `The fee “${title}” is overdue` };
+  });
+}
+
 // Two full payments to one teacher for one month are probably a mistake.
 // Corrections are left out, because they carry a note that explains them.
 export async function salaryWarnings() {

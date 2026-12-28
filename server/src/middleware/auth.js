@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
-import { cookiesNeedHttps, isDemo } from '../config.js';
+import { cookiesNeedHttps } from '../config.js';
 import { currentSchool, query } from '../db.js';
+import { isDemoSchool } from '../demoMode.js';
 import { HttpError } from '../errors.js';
 import { canChange, canSeeClass, canSeeStudent } from '../access.js';
 import { toId } from '../validate.js';
@@ -39,6 +40,8 @@ export async function requireLogin(req, res, next) {
   } catch {
     throw new HttpError(401, 'Please log in.');
   }
+  // A link from an email is signed with the same secret, but it has a purpose (aud) and is not a login.
+  if (token.aud) throw new HttpError(401, 'Please log in.');
   // User 5 of one school is somebody else in another school, so a token only works in its own school.
   if (token.school !== currentSchool()) throw new HttpError(401, 'Please log in.');
   // Changing a password raises token_version, which makes all older tokens useless.
@@ -63,7 +66,7 @@ export function requireRole(...roles) {
 
 // For changes that would spoil the public demo for the next visitor, such as a new password.
 export function notInDemo(req, res, next) {
-  if (isDemo) throw new HttpError(403, 'This is switched off in the public demo, because every visitor shares these accounts.');
+  if (isDemoSchool()) throw new HttpError(403, 'This is switched off in the public demo, because every visitor shares these accounts.');
   next();
 }
 

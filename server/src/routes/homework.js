@@ -80,7 +80,7 @@ router.delete('/homework/:homeworkId', requireRole(...EDITORS), async (req, res)
 router.get('/homework/:homeworkId/file', async (req, res) => {
   const homework = await findHomework(req);
   if (!homework.stored_name) throw new HttpError(404, 'This homework has no file.');
-  sendFile(res, homework.stored_name, homework.file_name);
+  await sendFile(res, homework.stored_name, homework.file_name);
 });
 
 // A student hands in a file. Handing in again replaces it, until it is graded.
@@ -148,7 +148,7 @@ router.get('/submissions/:submissionId/file', async (req, res) => {
   } else if (!(await canSeeStudent(req.user, submission.student_id))) {
     throw new HttpError(403, 'You do not have access to this file.');
   }
-  sendFile(res, submission.stored_name, submission.file_name);
+  await sendFile(res, submission.stored_name, submission.file_name);
 });
 
 router.put('/submissions/:submissionId/grade', requireRole(...EDITORS), async (req, res) => {

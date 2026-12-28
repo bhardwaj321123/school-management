@@ -14,20 +14,23 @@ export default function Landing() {
   const [schools, setSchools] = useState(null);
   const [failed, setFailed] = useState(false);
   const [night, setNight] = useState(false);
+  const [canStart, setCanStart] = useState(false); // only on a server where visitors may start a school
 
   useEffect(() => {
+    fetch('/api/signup').then((response) => response.json()).then(({ isOpen }) => setCanStart(Boolean(isOpen))).catch(() => {});
     document.title = 'Education Management System';
     fetch('/api/schools').then((response) => (response.ok ? response.json() : Promise.reject())).then(setSchools).catch(() => setFailed(true));
   }, []);
 
   return (
     <main className={`landing ${night ? 'night' : ''}`}>
-      <Finder schools={schools} failed={failed} night={night} onNight={setNight} />
+      <Finder schools={schools} failed={failed} canStart={canStart} night={night} onNight={setNight} />
       <LookInside />
       <Views />
       <MakeItYours />
       <footer className="landing-end">
         <h2>Ready to go in?</h2>
+        {canStart && <a className="landing-button" href="/start">Start your own school</a>}
         <a className="landing-button" href="#find" onClick={() => document.getElementById('school-search')?.focus({ preventScroll: true })}>Find your school</a>
       </footer>
     </main>
@@ -35,7 +38,7 @@ export default function Landing() {
 }
 
 // The search. While you type or move through the list, the camera flies to that school.
-function Finder({ schools, failed, night, onNight }) {
+function Finder({ schools, failed, canStart, night, onNight }) {
   const [text, setText] = useState('');
   const [picked, setPicked] = useState(null); // the row that is pointed at
   const [leaving, setLeaving] = useState(null);
@@ -97,6 +100,7 @@ function Finder({ schools, failed, night, onNight }) {
             ))}
           </AnimatePresence>
         </ul>
+        {canStart && <p className="finder-start"><a href="/start">Start your own school</a></p>}
       </div>
       <DayNight night={night} onChange={onNight} />
       <AnimatePresence>
@@ -111,7 +115,7 @@ const STOREY_TEXTS = [
   ['Attendance in a minute', 'Tap the names of those who are away. Parents see it on their phone at once, and every later change needs a reason.'],
   ['Quizzes with a clock', 'Teachers write a quiz or import it. Students answer against the time, on screen or with a photo of their paper.'],
   ['Parents in the picture', 'Marks, homework, remarks and a private chat with each teacher. A warning comes before a small problem grows.'],
-  ['The office in control', 'Timetables without clashes, rules for who may edit what and when, and a log of every change.'],
+  ['The office in control', 'Fees with receipts, timetables without clashes, rules for who may edit what and when, and a log of every change.'],
 ];
 function LookInside() {
   const box = useRef(null);

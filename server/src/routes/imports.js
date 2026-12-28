@@ -16,7 +16,7 @@ import { toChoice, toText } from '../validate.js';
 const router = Router();
 
 // Kept in memory: once the file has been read it is not needed again.
-const upload = multer({
+export const uploadTable = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 5, fieldSize: 1024 },
   defParamCharset: 'utf8',
@@ -26,7 +26,7 @@ router.post(
   '/classes/:classId/import/read',
   requireRole(...EDITORS),
   requireClassAccess,
-  upload,
+  uploadTable,
   async (req, res) => {
     const kind = toChoice(req.body?.kind, IMPORT_KINDS, 'Kind');
     if (!req.file) throw new HttpError(400, 'Choose a file to read.');

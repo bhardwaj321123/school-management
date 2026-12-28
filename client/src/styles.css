@@ -566,6 +566,8 @@ section.cinema h2 { font-size: 2rem; margin: 0; }
   section.cinema { flex-direction: column; }
   .school-name .crest { width: 68px; height: 68px; }
   .login-form { width: 100%; }
+  .receipt dl { grid-template-columns: 1fr; gap: 0.2rem; }
+  .receipt dd { margin-bottom: 0.7rem; }
   .school-body .day-strip { margin-bottom: 0.6rem; }
   .school-about { grid-template-columns: minmax(0, 1fr); }
 }
@@ -573,6 +575,40 @@ section.cinema h2 { font-size: 2rem; margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---- Fees ---- */
+.fee-key i, .fee-bar { background: var(--tint); }
+.fee-key i { display: inline-block; width: 0.9rem; height: 0.9rem; border-radius: 0.2rem; vertical-align: -0.1rem; margin-left: 0.8rem; }
+.fee-key i:first-child { margin-left: 0; }
+.fee-key .paid, .fee-bar .paid { background: var(--present); }
+.fee-key .overdue, .fee-bar .overdue { background: var(--absent); }
+.fee-classes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0.6rem; }
+.fee-classes button { text-align: left; background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: calc(0.8rem * var(--round)); padding: 0.7rem 0.9rem; transition: background 0.15s; }
+.fee-classes button:hover { background: var(--soft); }
+.fee-classes button[aria-pressed='true'] { background: var(--tint); border-color: var(--main); }
+.fee-classes button > span:first-child { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
+.fee-bar { display: flex; gap: 2px; height: 0.6rem; margin-top: 0.5rem; border-radius: 0.3rem; overflow: hidden; }
+.fee-bar i { transition: width 0.6s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.people .danger { color: var(--absent); font-weight: 600; }
+.fee-payments { list-style: none; padding: 0; }
+.fee-payments a { margin-left: 0.6rem; white-space: nowrap; }
+.fee .toolbar { margin: 0; }
+.receipt { max-width: 46rem; }
+.receipt header { margin: 1.5rem 0; padding-bottom: 1.2rem; border-bottom: 3px solid var(--main); }
+.receipt dl { display: grid; grid-template-columns: 13rem 1fr; gap: 0.7rem 1rem; }
+.receipt dt { font-weight: 400; }
+.receipt dd { margin: 0; font-weight: 600; }
+.receipt dd strong { font: 700 1.8rem/1 var(--display); }
+
+/* ---- Setting up a school ---- */
+.first-steps { margin-top: 1.5rem; }
+.first-steps ol { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 0.8rem; }
+.first-steps a { display: block; height: 100%; background: #fff; color: var(--ink); text-decoration: none; padding: 1rem 1.2rem; border-radius: calc(0.9rem * var(--round)); }
+.first-steps a:hover strong { text-decoration: underline; }
+.first-steps strong { display: flex; align-items: center; gap: 0.4rem; font-size: 1.15rem; }
+.first-steps .done { opacity: 0.65; }
+.new-logins { max-height: 26rem; }
+.start .login-form { margin-bottom: 1.5rem; }
 
 @media print {
   .menu, .report .btn, .report .inline-form, .picker, .news-popup { display: none !important; }

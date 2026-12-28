@@ -1,18 +1,16 @@
 import { AsyncResource } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
-import { rm, unlink } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import multer from 'multer';
-import { isDemo, maxUploadMegabytes } from './config.js';
-import { currentSchool } from './db.js';
+import { maxUploadMegabytes } from './config.js';
+import { isDemoSchool } from './demoMode.js';
 import { HttpError } from './errors.js';
+import { deleteFile, emptyUploadFolder, fetchFile, keepFile, uploadFolder } from './fileStore.js';
 
-// Files are saved on the server's disk. The database only stores their names.
-// Each school has its own folder.
-const UPLOAD_DIR = process.env.UPLOAD_DIR || fileURLToPath(new URL('../uploads', import.meta.url));
-export const uploadFolder = (school = currentSchool()) => path.join(UPLOAD_DIR, school);
+// Every upload goes to the disk under a random name. The database only stores that name.
+// Each school has its own folder. fileStore.js decides whether there is also a copy in the database.
+export { deleteFile, emptyUploadFolder, uploadFolder };
 
 const storage = multer.diskStorage({
   destination: (req, file, done) => {
@@ -38,14 +36,20 @@ function uploader(allowedTypes, maxMegabytes) {
     limits: { fileSize: Math.min(maxMegabytes, maxUploadMegabytes) * 1024 * 1024, files: 1, fields: 20, fieldSize: 50 * 1024 },
     defParamCharset: 'utf8', // keeps names such as "गृहकार्य.pdf" readable
     fileFilter: (req, file, done) => {
-      if (isDemo) return done(new HttpError(403, 'The public demo does not keep files, because strangers could share anything here.'));
+      if (isDemoSchool(req.school)) return done(new HttpError(403, 'The public demo does not keep files, because strangers could share anything here.'));
       file.originalname = file.originalname.slice(-NAME_LENGTH); // keeps the end, where the file type is
       if (allowedTypes.includes(extension(file))) return done(null, true);
       done(new HttpError(400, `File type not allowed. Use one of: ${allowedTypes.join(', ')}.`));
     },
   }).single('file');
   // multer calls next() from the upload stream, where Node no longer knows which school this is. bind() keeps it.
-  return (req, res, next) => readFile(req, res, AsyncResource.bind(next));
+  return (req, res, next) => readFile(req, res, AsyncResource.bind((error) => {
+    if (error || !req.file) return next(error);
+    keepFile(req.file.filename).then(() => next(), async (problem) => {
+      await deleteFile(req.file.filename);
+      next(problem);
+    });
+  }));
 }
 
 const DOCUMENTS = ['.pdf', '.doc', '.docx', '.txt', '.jpg', '.jpeg', '.png'];
@@ -58,7 +62,8 @@ export const uploadMaterial = uploader([...DOCUMENTS, '.ppt', '.pptx', '.mp4', '
 // because a page opened from our own address could act as the logged-in user.
 const OPENS_IN_BROWSER = ['.pdf', '.jpg', '.jpeg', '.png', '.webp', '.mp4', '.mp3'];
 
-export function sendFile(res, storedName, fileName) {
+export async function sendFile(res, storedName, fileName) {
+  await fetchFile(storedName);
   const options = { root: uploadFolder() };
   if (OPENS_IN_BROWSER.includes(path.extname(storedName))) {
     res.attachment(fileName); // sets the file name
@@ -68,14 +73,6 @@ export function sendFile(res, storedName, fileName) {
     res.download(storedName, fileName, options);
   }
 }
-
-export async function deleteFile(storedName) {
-  await unlink(path.join(uploadFolder(), storedName)).catch((error) => {
-    if (error.code !== 'ENOENT') console.error('Could not delete upload', storedName, error);
-  });
-}
-
-export const emptyUploadFolder = (school) => rm(uploadFolder(school), { recursive: true, force: true });
 
 // The upload is on disk before the database is updated.
 // If the update fails, remove the file so it is not left behind.

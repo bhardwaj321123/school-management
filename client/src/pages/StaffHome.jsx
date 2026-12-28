@@ -4,6 +4,7 @@ import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
 import { ClassPicker } from '../components/Picker.jsx';
 import DayStrip from '../components/DayStrip.jsx';
+import FirstSteps from '../components/FirstSteps.jsx';
 import HeroBuilding from '../components/HeroBuilding.jsx';
 import LatestNews from '../components/LatestNews.jsx';
 import Status from '../components/Status.jsx';
@@ -37,6 +38,7 @@ export default function StaffHome() {
         </div>
       </header>
 
+      {user.role === 'admin' && <FirstSteps />}
       {user.role === 'teacher' && <MyDay />}
       <LatestNews />
 

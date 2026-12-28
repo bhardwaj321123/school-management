@@ -1,0 +1,30 @@
+# Settings for the free plan of render.com: New > Blueprint, and choose this repository.
+# The steps are in the README under "Put it online".
+services:
+  - type: web
+    name: school-management
+    runtime: node
+    plan: free
+    region: singapore # the closest one to India. Choose the same region for the database
+    buildCommand: cd client && npm ci --include=dev && npm run build && cd ../server && npm ci
+    startCommand: cd server && npm start
+    healthCheckPath: /api/signup
+    envVars:
+      - { key: NODE_VERSION, value: "22.24.0" }
+      - { key: NODE_ENV, value: production }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: TRUST_PROXY, value: "3" } # Render passes a request through three servers. Check it once after the first start
+      - { key: DB_HOST, sync: false } # "sync: false" means that Render asks you for the value
+      - { key: DB_PORT, value: "4000" }
+      - { key: DB_USER, sync: false }
+      - { key: DB_PASSWORD, sync: false }
+      - { key: DB_NAME, value: school }
+      - { key: DB_SSL, value: "true" }
+      - { key: DB_CONNECTIONS, value: "5" }
+      - { key: STORE_FILES, value: database }
+      - { key: MAX_UPLOAD_MB, value: "10" }
+      - { key: MAX_PHOTO_MEGAPIXELS, value: "3" }
+      - { key: DEMO_MODE, value: "true" }
+      - { key: ALLOW_SIGNUP, value: "true" }
+      - { key: BREVO_API_KEY, sync: false }
+      - { key: MAIL_FROM, sync: false }

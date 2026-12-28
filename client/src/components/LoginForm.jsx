@@ -8,7 +8,9 @@ const ROLES = ['student', 'parent', 'teacher', 'principal', 'admin'];
 export default function LoginForm() {
   const [config, setConfig] = useState(null);
   useEffect(() => { api('/auth/config').then(setConfig).catch(() => {}); }, []); // the password form works without it
-  return config?.isDemo ? <DemoLogin /> : <PasswordLogin googleClientId={config?.googleClientId} />;
+  const [hasForgotten, setHasForgotten] = useState(false);
+  if (hasForgotten) return <ForgotPassword canSendMail={config?.canResetPassword} onBack={() => setHasForgotten(false)} />;
+  return config?.isDemo ? <DemoLogin /> : <PasswordLogin googleClientId={config?.googleClientId} onForgot={() => setHasForgotten(true)} />;
 }
 
 function DemoLogin() {
@@ -28,7 +30,7 @@ function DemoLogin() {
   );
 }
 
-function PasswordLogin({ googleClientId }) {
+function PasswordLogin({ googleClientId, onForgot }) {
   const { login, loginWithGoogle } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -56,7 +58,38 @@ function PasswordLogin({ googleClientId }) {
         <input className="form-control" type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} />
       </label>
       <button className="btn btn-primary">Log in</button>
+      <button type="button" className="btn btn-link" onClick={onForgot}>Forgot your password?</button>
       {googleClientId && <GoogleButton clientId={googleClientId} onCredential={(credential) => tryLogin(() => loginWithGoogle(credential))} />}
+    </form>
+  );
+}
+
+function ForgotPassword({ canSendMail, onBack }) {
+  const [message, setMessage] = useState(null);
+
+  async function handleSubmit(event) {
+    event.preventDefault();
+    try {
+      const { email } = Object.fromEntries(new FormData(event.currentTarget));
+      await api('/auth/forgot', { method: 'POST', body: { email } });
+      setMessage(`If ${email} has an account here, a link is on its way. It works for 30 minutes. Look in the spam folder too.`);
+    } catch (err) {
+      setMessage(err.message);
+    }
+  }
+
+  return (
+    <form className="login-form" onSubmit={handleSubmit}>
+      <h2>New password</h2>
+      {canSendMail && !message && (
+        <>
+          <label>Your email<input className="form-control" type="email" name="email" autoComplete="username" required autoFocus /></label>
+          <button className="btn btn-primary">Send me a link</button>
+        </>
+      )}
+      {message && <p role="status">{message}</p>}
+      <p>{canSendMail ? 'Your login ends with .local? Then the school office gives you a new password.' : 'Please ask the school office. An admin can give you a new password.'}</p>
+      <button type="button" className="btn btn-link" onClick={onBack}>Back to the login</button>
     </form>
   );
 }

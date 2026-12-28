@@ -19,7 +19,7 @@ export const databaseOf = (school) => PREFIX + school;
 
 // The short name of a school, as it appears in the address: small letters and digits only.
 // These words cannot be used, because the addresses of the server's own files are taken, and school_test is for the tests.
-const RESERVED = ['api', 'assets', 'models', 'views', 'test'];
+const RESERVED = ['api', 'assets', 'models', 'views', 'test', 'start', 'signup', 'schools'];
 export const isSchoolCode = (code) => /^[a-z][a-z0-9]{1,30}$/.test(code) && !RESERVED.includes(code);
 
 // Remembers which school the running request belongs to. Node keeps it through every await,
@@ -44,8 +44,12 @@ function pool() {
       timezone: 'Z', // read timestamps as UTC
       dateStrings: ['DATE'], // keep plain dates as 'YYYY-MM-DD' text
     });
-    // Store timestamps as UTC too, whatever the MySQL server's own time zone is.
-    newPool.on('connection', (connection) => connection.query("SET time_zone = '+00:00'"));
+    newPool.on('connection', (connection) => {
+      connection.query("SET time_zone = '+00:00'"); // store timestamps as UTC too, whatever the MySQL server's own time zone is
+      // Each step of a transaction sees what others have just saved. Without this, somebody who waited for a lock
+      // on TiDB would still count the old rows, for example the payments of a fee.
+      connection.query('SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED');
+    });
     pools.set(code, newPool);
   }
   return pools.get(code);

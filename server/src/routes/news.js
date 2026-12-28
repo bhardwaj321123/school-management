@@ -75,7 +75,7 @@ router.post('/news', requireRole(...STAFF), uploadPhoto, async (req, res) => {
 router.get('/news/:newsId/photo', async (req, res) => {
   const post = await findNews(req);
   if (!post.photo) throw new HttpError(404, 'There is no photo here.');
-  sendFile(res, post.photo, post.photo);
+  await sendFile(res, post.photo, post.photo);
 });
 
 router.put('/news/:newsId/like', async (req, res) => {
