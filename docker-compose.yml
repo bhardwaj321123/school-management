@@ -1,0 +1,14 @@
+# Optional: runs MySQL in Docker instead of installing it.
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "127.0.0.1:3306:3306"
+    volumes:
+      - ./server/db/create-user.sql:/docker-entrypoint-initdb.d/create-user.sql:ro
+      - mysql-data:/var/lib/mysql
+
+volumes:
+  mysql-data:

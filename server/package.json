@@ -1,0 +1,35 @@
+{
+  "name": "school-management-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "node --env-file=.env --watch src/index.js",
+    "start": "node --env-file-if-exists=.env src/index.js",
+    "db:reset": "node --env-file-if-exists=.env db/reset.js",
+    "school:add": "node --env-file-if-exists=.env db/addSchool.js",
+    "test": "node --env-file=.env --import ./test/env.js --test --test-concurrency=1 \"test/*.test.js\""
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "bcryptjs": "^3.0.3",
+    "compression": "^1.8.2",
+    "cookie-parser": "^1.4.7",
+    "csv-parse": "^7.0.3",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "google-auth-library": "^11.4.1",
+    "jsonwebtoken": "^9.0.3",
+    "multer": "^2.5.0",
+    "mysql2": "^3.27.0",
+    "pdfjs-dist": "^6.5.438",
+    "read-excel-file": "^9.3.32",
+    "tesseract.js": "^7.0.0"
+  },
+  "devDependencies": {
+    "supertest": "^7.3.2"
+  }
+}

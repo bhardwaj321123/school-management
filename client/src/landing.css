@@ -1,0 +1,79 @@
+/* The home page of the software itself. The schools have their own colours; here the sky is the colour. */
+.landing { --sky: #cfe2f3; --sky-low: #f3f6f8; --words: #13213a; --card: #fff; color: var(--words); background: var(--sky-low); overflow-x: clip; }
+.landing.night { --sky: #0b1230; --sky-low: #2b3767; --words: #f2f5ff; --card: #2a3768; }
+.landing h1, .landing h2 { font-family: 'Anek Latin Variable', sans-serif; font-stretch: 112%; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+.landing h2 { font-size: clamp(2.1rem, 5vw, 4rem); margin-bottom: 1rem; }
+
+.finder { position: relative; height: max(100svh, 46rem); overflow: hidden; background: linear-gradient(var(--sky), var(--sky-low) 78%); transition: color 0.8s; }
+.finder > .model { position: absolute; inset: 0; }
+.finder-text { position: relative; width: min(38rem, 100% - 2.5rem); margin: 0 auto; padding-top: clamp(1.6rem, 5vh, 3.6rem); text-align: center; pointer-events: none; }
+.finder-text > form, .finder-text > ul { pointer-events: auto; }
+.wordmark { font-weight: 600; margin-bottom: clamp(0.8rem, 3vh, 1.8rem); }
+.finder h1 { font-size: clamp(2.9rem, 7vw, 5.6rem); margin: 0 -8rem 1.4rem; }
+.finder form { display: flex; align-items: center; gap: 0.8rem; background: var(--card); border-radius: 1rem; padding: 0 1.2rem; box-shadow: 0 18px 50px rgb(20 40 80 / 0.18); }
+.finder form:focus-within { outline: 3px solid #2f6fd0; outline-offset: 2px; }
+.finder input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: inherit; font-size: 1.25rem; height: 4rem; }
+.finder input:focus-visible { outline: 0; box-shadow: none; }
+.finder input::placeholder { color: inherit; opacity: 0.62; }
+.finder ul { list-style: none; margin: 0.7rem 0 0; padding: 0; display: grid; gap: 0.4rem; text-align: left; }
+.finder li a { display: flex; align-items: center; gap: 0.9rem; padding: 0.6rem 1rem; border-radius: 0.8rem; color: var(--words); text-decoration: none; background: color-mix(in srgb, var(--card) 62%, transparent); backdrop-filter: blur(10px); transition: background 0.2s, color 0.2s; }
+.finder li a[aria-current='true'] { background: var(--main); color: #fff; }
+.finder li span { flex: 1; min-width: 0; line-height: 1.25; }
+.finder li strong, .finder li small { display: block; }
+.finder li a > svg:last-child { transition: transform 0.2s; }
+.finder li a[aria-current='true'] > svg:last-child { transform: translateX(5px); }
+.finder .day-night { position: absolute; right: clamp(1.2rem, 4vw, 3rem); bottom: 1.6rem; }
+.curtain { position: fixed; inset: 0; z-index: 30; background: var(--main); }
+
+.finder .model-picture { top: 40%; }
+
+.inside-look { height: 520vh; background: #eef1ee; color: #13213a; }
+.inside-stick { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+.inside-text { position: absolute; left: clamp(1.25rem, 6vw, 6rem); top: 50%; transform: translateY(-50%); width: min(26rem, 100% - 2.5rem); pointer-events: none; }
+.inside-text p { font-size: 1.25rem; min-height: 8rem; }
+.inside-steps { display: flex; flex-direction: column; gap: 0.4rem; }
+.inside-steps i { width: 3.4rem; height: 0.5rem; background: #c3cbc6; transition: width 0.3s, background 0.3s; }
+.inside-steps .on { width: 5rem; background: #1f5fa8; }
+
+.views { background: #13213a; color: #fff; padding: clamp(4rem, 12vh, 8rem) clamp(1.25rem, 6vw, 6rem); }
+.views-tabs { display: flex; overflow-x: auto; gap: 0.3rem; margin: 2rem 0 1.6rem; }
+.views-tabs button { position: relative; flex: none; border: 0; background: none; color: #fff; min-height: 2.9rem; padding: 0 1.3rem; border-radius: 3rem; }
+.views-tabs button:hover { background: rgb(255 255 255 / 0.1); }
+.views-tabs span { position: absolute; inset: 0; background: #fff; border-radius: 3rem; }
+.views-tabs b { position: relative; font-weight: 600; }
+.views-tabs [aria-selected='true'] { color: #13213a; }
+.views [role='tabpanel'] p { font-size: 1.25rem; max-width: 40rem; min-height: 3.8rem; }
+.views-screen { position: relative; aspect-ratio: 1440 / 900; border-radius: 0.9rem; overflow: hidden; background: #fff; box-shadow: 0 40px 90px rgb(0 0 0 / 0.45); }
+.views-screen img { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+.yours { --words: #13213a; --card: #fff; display: grid; grid-template-columns: minmax(18rem, 26rem) minmax(0, 1fr); align-items: center; gap: 2rem; min-height: 100svh; padding: 3rem 0 3rem clamp(1.25rem, 6vw, 6rem); background: linear-gradient(110deg, #fff 20%, color-mix(in oklab, var(--main) 22%, #fff)); color: var(--words); transition: background 0.6s; }
+.yours.night { --words: #fff; --card: #1a2549; background: linear-gradient(110deg, #0b1230 20%, color-mix(in oklab, var(--main) 45%, #0b1230)); }
+.yours > .model { height: min(46rem, 80svh); }
+.yours-text { display: grid; gap: 1.1rem; justify-items: start; }
+.yours-text h2, .yours-text p { margin: 0; }
+.yours-text p { font-size: 1.2rem; }
+.yours-text label { width: 100%; font-weight: 600; }
+.yours-text input { display: block; width: 100%; height: 3.4rem; margin-top: 0.4rem; padding: 0 1rem; font-size: 1.2rem; color: inherit; background: var(--card); border: 2px solid var(--main); border-radius: 0.7rem; }
+.yours-colors, .yours-buildings { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.yours-colors button { width: 2.9rem; height: 2.9rem; border-radius: 50%; border: 3px solid var(--card); transition: transform 0.15s; }
+.yours-colors button:hover { transform: scale(1.1); }
+.yours-colors [aria-pressed='true'] { outline: 3px solid var(--words); }
+.yours-buildings button { min-height: 2.9rem; padding: 0 1.2rem; border: 2px solid currentColor; border-radius: 0.7rem; background: none; color: inherit; font-weight: 600; }
+.yours-buildings [aria-pressed='true'] { background: var(--main); border-color: var(--main); color: #fff; }
+
+.landing-end { background: #13213a; color: #fff; padding: 5rem clamp(1.25rem, 6vw, 6rem); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.5rem; }
+.landing-end h2 { margin: 0; }
+.landing-button { background: #fff; color: #13213a; font-weight: 600; font-size: 1.15rem; padding: 1rem 1.8rem; border-radius: 0.8rem; text-decoration: none; }
+html:has(.landing) { scroll-behavior: smooth; }
+
+@media (max-width: 900px) {
+  .finder { height: max(100svh, 44rem); }
+  .finder h1 { margin-inline: 0; }
+  .finder .day-night { right: 50%; transform: translateX(50%); }
+  .inside-text { top: auto; bottom: 1.5rem; transform: none; }
+  .inside-text p { min-height: 7.5rem; font-size: 1.1rem; margin-bottom: 0.6rem; }
+  .inside-steps { flex-direction: row; }
+  .inside-steps i, .inside-steps .on { width: 2.4rem; }
+  .yours { grid-template-columns: minmax(0, 1fr); padding: 4rem 1.25rem 1rem; gap: 0; }
+  .yours > .model { height: 24rem; }
+}

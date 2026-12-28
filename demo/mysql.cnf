@@ -1,0 +1,17 @@
+# A small MySQL for the public demo: free hosts give about 512 MB of memory for everything.
+[mysqld]
+datadir = /data/mysql
+socket = /data/mysql.sock
+bind-address = 127.0.0.1
+mysqlx = OFF
+skip-log-bin
+performance_schema = OFF
+max_connections = 30
+innodb_buffer_pool_size = 24M
+innodb_log_buffer_size = 2M
+innodb_redo_log_capacity = 16M
+key_buffer_size = 1M
+innodb_flush_log_at_trx_commit = 0
+table_open_cache = 200
+table_definition_cache = 400
+thread_cache_size = 5
