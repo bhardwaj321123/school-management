@@ -1,6 +1,6 @@
 // Settings that depend on where the app runs. They come from server/.env, or from the host's settings page.
 const {
-  JWT_SECRET, NODE_ENV, COOKIE_SECURE, REQUESTS_PER_MINUTE, MAX_UPLOAD_MB, MAX_PHOTO_MEGAPIXELS,
+  HOST, JWT_SECRET, NODE_ENV, COOKIE_SECURE, REQUESTS_PER_MINUTE, MAX_UPLOAD_MB, MAX_PHOTO_MEGAPIXELS,
   ALLOW_SIGNUP, MAX_SCHOOLS, STORE_FILES, MAX_SCHOOL_MB,
 } = process.env;
 
@@ -15,8 +15,11 @@ export const maxUploadMegabytes = Number(MAX_UPLOAD_MB) || Infinity; // for a ho
 // Reading marks from a photo needs about 10 MB of memory for each megapixel.
 export const maxPhotoMegapixels = Number(MAX_PHOTO_MEGAPIXELS) || 25;
 
-// Visitors can start their own school. The limits keep a free database from filling up.
-export const allowsSignup = ALLOW_SIGNUP === 'true';
+// True if only this computer can open the app, as in .env.example. Then nobody has to prove who they are by email.
+export const isOnOwnComputer = !isProduction && ['127.0.0.1', 'localhost'].includes(HOST);
+
+// Visitors can add their own school. The limits keep a free database from filling up.
+export const allowsSignup = ALLOW_SIGNUP ? ALLOW_SIGNUP === 'true' : isOnOwnComputer;
 export const maxSchools = Number(MAX_SCHOOLS) || 25;
 export const storesFilesInDatabase = STORE_FILES === 'database';
 export const maxSchoolMegabytes = Number(MAX_SCHOOL_MB) || 150;

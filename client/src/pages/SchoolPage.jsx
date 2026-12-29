@@ -1,5 +1,5 @@
 import { Film, Mail, MapPin, Phone } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { useAuth } from '../AuthContext.jsx';
 import CountUp from '../components/CountUp.jsx';
@@ -9,6 +9,7 @@ import SchoolModel, { DayNight } from '../components/SchoolModel.jsx';
 import { formatDate, groupBy } from '../format.js';
 import { SCHOOL, serverUrl } from '../school.js';
 import { useSchool } from '../SchoolContext.jsx';
+import { useDark } from '../theme.js';
 import { useFetch } from '../useFetch.js';
 
 const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -18,8 +19,10 @@ export default function SchoolPage() {
   const { user } = useAuth();
   const { school } = useSchool();
   const { data } = useFetch('/school/page');
-  const [night, setNight] = useState(false);
-  const model = useMemo(() => [{ name: school.name, building: school.building, color: school.main_color }], [school]);
+  const isDark = useDark();
+  const [night, setNight] = useState(isDark);
+  useEffect(() => { setNight(isDark); }, [isDark]);
+  const model = useMemo(() => [{ name: school.name, building: school.building, design: school.design, color: school.main_color }], [school]);
   const isWide = window.innerWidth > 900;
   const Page = user ? 'div' : 'main';
 
@@ -31,7 +34,7 @@ export default function SchoolPage() {
           <Crest school={school} code={SCHOOL} size={72} />
           <h1><span>Education Management System <b aria-label="for">×</b></span> {school.name}</h1>
           {school.tagline && <p>{school.tagline}</p>}
-          {user?.role === 'admin' && <Link className="btn btn-primary" to="/school/edit">Change this page</Link>}
+          {user?.role === 'admin' && <p className="toolbar"><Link className="btn btn-primary" to="/school/building">Edit the building</Link><Link className="btn btn-outline-dark" to="/school/edit">Change this page</Link></p>}
           {!user && <LoginForm />}
         </div>
         <DayNight night={night} onChange={setNight} />

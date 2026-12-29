@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { api } from './api.js';
 import { showTabIcon } from './schoolIcon.js';
-import { applyTheme } from './theme.js';
+import { applyTheme, useDark } from './theme.js';
 
 const SchoolContext = createContext(null);
 
@@ -9,13 +9,17 @@ const SchoolContext = createContext(null);
 export function SchoolProvider({ children }) {
   const [school, setSchool] = useState(null);
   const [error, setError] = useState(null);
+  const isDark = useDark();
 
   const reload = useCallback(() => api('/school').then(setSchool).catch(setError), []);
   useEffect(() => { reload(); }, [reload]);
 
   useEffect(() => {
+    if (school) applyTheme(school, isDark);
+  }, [school, isDark]);
+
+  useEffect(() => {
     if (!school) return;
-    applyTheme(school);
     document.title = school.name;
     showTabIcon(school);
   }, [school]);

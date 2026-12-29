@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { api } from '../api.js';
 import { shrinkPhoto } from '../shrinkPhoto.js';
+import { useBuildingPicture } from '../components/HeroBuilding.jsx';
 import FileDrop from '../components/FileDrop.jsx';
 import { useSchool } from '../SchoolContext.jsx';
-import { applyTheme, STYLES } from '../theme.js';
+import { applyTheme, STYLES, useDark } from '../theme.js';
 
 // Pairs that look good together: [name, main colour, accent colour].
 const PAIRS = [
@@ -16,16 +17,16 @@ const PAIRS = [
   ['Slate and mint', '#37424f', '#8fe3c0'],
 ];
 
-const BUILDINGS = { redbrick: 'Red brick', courtyard: 'Courtyard' };
-
 export default function SchoolSettings() {
   const { school, reload } = useSchool();
   const [form, setForm] = useState(school);
   const [message, setMessage] = useState(null);
 
+  const isDark = useDark();
+
   // The whole app shows the new look while you choose. Leaving without saving brings the old look back.
-  useEffect(() => { applyTheme(form); }, [form]);
-  useEffect(() => () => applyTheme(school), [school]);
+  useEffect(() => { applyTheme(form, isDark); }, [form, isDark]);
+  useEffect(() => () => applyTheme(school, isDark), [school, isDark]);
 
   const set = (changes) => { setForm({ ...form, ...changes }); setMessage(null); };
   const field = (name) => ({ className: 'form-control', name, value: form[name] ?? '', onChange: (event) => set({ [name]: event.target.value }) });
@@ -68,16 +69,6 @@ export default function SchoolSettings() {
             ))}
           </fieldset>
 
-          <fieldset className="buildings">
-            <legend>Building in 3D</legend>
-            {Object.entries(BUILDINGS).map(([building, text]) => (
-              <label key={building}>
-                <input type="radio" name="building" value={building} checked={form.building === building} onChange={() => set({ building })} />
-                <img src={`/models/${building}.webp`} alt="" /> {text}
-              </label>
-            ))}
-          </fieldset>
-
           <h2>Name and text</h2>
           <label>School name<input {...field('name')} required maxLength={80} /></label>
           <label>Short line under the name<input {...field('tagline')} maxLength={120} /></label>
@@ -89,11 +80,24 @@ export default function SchoolSettings() {
           {message && <p role="status">{message}</p>}
         </form>
         <div>
+          <Building />
           <Picture name="logo" title="Logo" text="A square picture looks best." />
           <Picture name="cover" title="Photo on the home page" text="A wide photo of your school, shown under the text about it." />
         </div>
       </div>
     </>
+  );
+}
+
+function Building() {
+  const picture = useBuildingPicture(useSchool().school);
+  return (
+    <section className="building-card">
+      {picture && <img src={picture} alt="Your school’s building" />}
+      <h2>Building</h2>
+      <p>Choose its shape, floors, walls, roof and what stands around it.</p>
+      <Link className="btn btn-primary" to="/school/building">Edit the building</Link>
+    </section>
   );
 }
 

@@ -5,19 +5,20 @@ import '../model.css';
 // The 3D model of one or more schools. The 3D code is large, so it is only loaded on pages that show a model.
 // Until it is ready, and on devices without 3D, a picture of the same model is shown.
 // focus: the number of the school to fly to. lifted: the storey to look into. shift: see model/stage.js.
-export default function SchoolModel({ schools, night = false, focus = null, near = false, lifted = null, intro = true, shift, distance, onFail }) {
+export default function SchoolModel({ schools, night = false, focus = null, near = false, lifted = null, intro = true, shift, distance, onFail, onPick }) {
   const canvas = useRef(null);
   const stage = useRef(null);
   const [state, setState] = useState('loading');
   const first = useRef({ schools, night, intro, shift, distance });
-  const kinds = schools.map((school) => school.building).join(' ');
+  const picked = useRef(onPick);
+  useEffect(() => { picked.current = onPick; });
 
   useEffect(() => {
     let isGone = false;
     import('../model/stage.js')
       .then(({ createStage }) => {
         if (isGone) return;
-        stage.current = createStage(canvas.current, { ...first.current, onReady: () => setState('ready') });
+        stage.current = createStage(canvas.current, { ...first.current, onReady: () => setState('ready'), onPick: (part) => picked.current?.(part) });
       })
       .catch(() => { setState('failed'); onFail?.(); });
     return () => {
@@ -25,8 +26,7 @@ export default function SchoolModel({ schools, night = false, focus = null, near
       stage.current?.stop();
       stage.current = null;
     };
-    // The model is built again only if a school gets another building.
-  }, [kinds]);
+  }, []);
 
   const isReady = state === 'ready';
   useEffect(() => { stage.current?.setNight(night); }, [night, isReady]);
@@ -36,8 +36,9 @@ export default function SchoolModel({ schools, night = false, focus = null, near
     schools.forEach((school, index) => {
       stage.current?.setColor(index, school.color);
       stage.current?.setName(index, school.name);
+      stage.current?.setDesign(index, school);
     });
-  }, [schools.map((school) => school.color + school.name).join(), isReady]);
+  }, [JSON.stringify(schools), isReady]);
 
   return (
     <div className={`model ${state}`}>

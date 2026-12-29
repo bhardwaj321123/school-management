@@ -4,7 +4,8 @@ import { HttpError } from './errors.js';
 
 const { BREVO_API_KEY, MAIL_FROM, NODE_ENV } = process.env;
 const isSetUp = Boolean(BREVO_API_KEY && MAIL_FROM);
-export const canSendMail = isSetUp || NODE_ENV !== 'production';
+export const showsMailInLog = !isSetUp && NODE_ENV !== 'production';
+export const canSendMail = isSetUp || showsMailInLog;
 
 // Brevo's free plan sends 300 a day. Stopping earlier keeps a stranger from using all of them.
 const MOST_A_DAY = 250;

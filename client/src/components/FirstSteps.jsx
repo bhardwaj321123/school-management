@@ -12,7 +12,8 @@ export default function FirstSteps() {
   const steps = [
     [students > 0, '/users/import', 'Add your students and parents', 'One Excel file is enough. The classes are made from it.'],
     [teachers > 0, '/users', 'Add your teachers', 'Give each one a subject and classes.'],
-    [Boolean(school.tagline || school.about), '/school/edit', 'Make it look like your school', 'Colours, logo, building and a few words about it.'],
+    [Boolean(school.tagline || school.about), '/school/edit', 'Make it look like your school', 'Colours, logo and a few words about it.'],
+    [Boolean(school.design), '/school/building', 'Build it in 3D', 'Its floors, walls and roof, as they look in real life.'],
   ];
   if (sections > 0 && steps.every(([isDone]) => isDone)) return null;
   return (

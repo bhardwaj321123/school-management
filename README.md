@@ -10,7 +10,9 @@ This is a December 2026 rebuild of an earlier project whose source code was lost
 
 ![A class with its teachers and timetable](docs/class.png)
 
-**Stack:** React, Bootstrap, three.js, Node.js, Express, MySQL
+![The building editor, where an admin designs the school](docs/building.png)
+
+**Stack:** React, Bootstrap, Material Design 3 colours, three.js, Node.js, Express, MySQL
 
 ## What each person can do
 
@@ -30,9 +32,15 @@ Teachers can fill in attendance and marks from a CSV, Excel, PDF or photo. The a
 
 `/` is the landing page. People search for their school there, and the camera flies to its building. `/school1` is the home page of School 1, with its login form, and the same app at `/school2` has other colours and other people.
 
-An admin changes the name, text, logo, photo, two colours, one of two buildings and one of three styles under **School look**. Pages that are open change at once. Text stays readable: `client/src/theme.js` makes a main colour darker, or an accent colour lighter, when letters on it would be hard to read.
+An admin changes the name, text, logo, photo, two colours and one of three styles under **School look**. Pages that are open change at once.
 
-The buildings are 3D models made in code (`client/src/model/`), without any model files. The school's name is on the wall, and the flag and doors have its colour. The models load only on pages that show one. A device without a graphics card gets a picture of the model.
+The look follows Material Design 3. `client/src/theme.js` takes the school's two colours and makes about 30 tones from them with Google's `material-color-utilities`, for light and for dark. The tones are chosen by how light they are, so text stays readable with any school colour. Everyone chooses light or dark for themselves with the button next to their name.
+
+Under **School building**, an admin designs the 3D building: its shape, 1 to 6 floors, its width, walls, windows, roof, tower, colours, trees and grounds. A click on a wall, the roof or the garden opens the choices for that part. The server saves only the choices, in one small JSON text.
+
+The buildings are 3D models made in code (`client/src/model/`), without any model files. The school's name is on the wall, and the flag and doors have its colour. The moving model loads only on pages that show one. The home page shows a still picture that the browser draws once and keeps. A device without a graphics card gets a picture of one of the two first buildings instead.
+
+The pages scroll smoothly with a mouse wheel (Lenis), and cards rise into place as they appear. Both are off for people who asked their computer for less movement.
 
 `Ctrl+K` (`⌘K` on a Mac) finds any page, class or student.
 
@@ -70,7 +78,7 @@ You need [Node.js](https://nodejs.org) 22.12 or newer and MySQL 8.
    npm install
    npm run dev
    ```
-4. Open http://localhost:5173 and log in. Every demo account uses the password `password123`.
+4. Open http://localhost:5173 and log in. Every demo account uses the password `password123`. To make an empty school of your own, choose "Add a new school" on the first page.
 
 | Role | Email |
 |---|---|
@@ -105,12 +113,12 @@ docker run -p 4000:4000 school-demo
 
 It runs with `DEMO_MODE=true`: visitors of School 1 and School 2 choose a role instead of typing a password. The data is made new at every start, and after somebody has changed something. Visitors cannot change passwords, accounts, the school's name or texts, and no files are kept, because strangers could put anything there.
 
-**2. A test version that people use like the real product, for free.** The two demo schools are there too, but anyone can also start their own school with real logins, and its data stays. `render.yaml` holds the settings for [Render](https://render.com). Free hosts lose their disk at every restart, so the data and the uploaded files are in a free MySQL-compatible database at [TiDB Cloud](https://tidbcloud.com).
+**2. A test version that people use like the real product, for free.** The two demo schools are there too, but anyone can also add their own school with real logins, and its data stays. `render.yaml` holds the settings for [Render](https://render.com). Free hosts lose their disk at every restart, so the data and the uploaded files are in a free MySQL-compatible database at [TiDB Cloud](https://tidbcloud.com).
 
 1. TiDB Cloud: make a free *Starter* instance (MySQL-compatible) in Singapore. Under *Connect*, make a password and note the host, user and password.
 2. [Brevo](https://www.brevo.com): make a free account, confirm a sender address and make an API key. It sends the emails for new passwords and new schools.
 3. Render: choose *New > Blueprint* and this repository. Render asks for the values from steps 1 and 2. The first start takes a few minutes, because it fills the demo schools.
-4. Open the address that Render shows and start a school with your own email.
+4. Open the address that Render shows and add a school with your own email.
 
 The app sleeps after 15 minutes without visitors. The next visitor waits about a minute. To delete a test school, run `npm run school:remove -- <code> <code>` on your computer with the settings of the online database.
 
@@ -152,7 +160,7 @@ A request passes three checks:
 | The tables | `server/db/schema.sql`, and what was added later in `server/db/updates/` |
 | Fees | `server/src/routes/fees.js`, `client/src/pages/Fees.jsx`, `client/src/components/FeeSheet.jsx` |
 | Filling a school from one Excel file | `server/src/routes/schoolList.js`, `server/src/understandSchoolList.js` |
-| Starting a school, and links in emails | `server/src/routes/signup.js`, `server/src/emailLinks.js`, `server/src/mail.js` |
+| Adding a school, and links in emails | `server/src/routes/signup.js`, `server/src/emailLinks.js`, `server/src/mail.js` |
 | The API | `server/src/routes/` |
 | Who can see which class and student | `server/src/access.js` |
 | Which school a request belongs to | `server/src/db.js` and `server/src/schools.js` |
@@ -163,7 +171,10 @@ A request passes three checks:
 | The public demo | `server/src/demo.js`, `Dockerfile`, `demo/` |
 | Reading names and marks from a file | `server/src/readTable.js`, `server/src/understandTable.js` |
 | The pages | `client/src/pages/` |
+| The colours, light and dark | `client/src/theme.js`, `client/src/material.css` |
 | The 3D schools: walls and trees, then light and camera | `client/src/model/buildings.js`, `client/src/model/stage.js` |
+| The building editor, and the check of its choices | `client/src/pages/SchoolBuilding.jsx`, `client/src/model/designs.js`, `server/src/buildingDesign.js` |
+| Smooth scrolling, and the wave under a pressed button | `client/src/smoothScroll.js`, `client/src/ripple.js` |
 
 ## Design decisions
 
@@ -195,7 +206,7 @@ A request passes three checks:
 - Photos of printed lists are read well enough to check and correct. Handwriting is not. Old `.xls` files must be saved as `.xlsx` first.
 - The times of the periods and breaks are fixed in `server/src/timetable.js`. An admin can change what happens in a period, but not when it starts.
 - When a teacher is absent, the app does not find a substitute by itself.
-- A new password by email needs the email settings under "Put it online". Without them, an admin sets a new password.
+- Emails for new passwords need a Brevo account. Without one, an admin sets a new password.
 - Uploaded files are not scanned for viruses.
 - Fees are recorded, not collected: paying online would need an account at a payment company.
 - Files are on local disk and live updates are kept in memory, so the app runs on one server, not several.

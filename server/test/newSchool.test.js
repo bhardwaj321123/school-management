@@ -127,7 +127,7 @@ test('a school from an older version gets the new tables and keeps its data', as
   await here('DROP TABLE fee_payments');
   await here('DROP TABLE fee_dues');
   await here("DELETE FROM settings WHERE name = 'db_version'");
-  await here('ALTER TABLE school DROP COLUMN is_listed');
+  await here('ALTER TABLE school DROP COLUMN is_listed, DROP COLUMN design');
   await updateSchools();
   await updateSchools(); // the second time there is nothing to do
   await admin.get(`${API}/fees`).expect(200);

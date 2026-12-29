@@ -143,12 +143,49 @@ export function signPicture(text, color, lines = 1) {
   }, { repeat: false });
 }
 
-export function makeMaterials(schoolColor) {
+// Rows of round tiles. They are drawn in grey, and the colour of the material makes them red, blue or green.
+function roofTiles() {
+  const random = makeRandom(13);
+  const map = draw(256, 256, (ctx) => {
+    for (let row = 0; row < 8; row++) {
+      for (let column = -1; column < 8; column++) {
+        const x = (column + (row % 2) / 2) * 32;
+        const shade = ctx.createLinearGradient(x, 0, x + 32, 0);
+        const light = 74 + random() * 16;
+        for (const [stop, change] of [[0, -26], [0.4, 8], [1, -30]]) shade.addColorStop(stop, `hsl(0 0% ${light + change}%)`);
+        ctx.fillStyle = shade;
+        ctx.fillRect(x, row * 32, 32, 32);
+        ctx.fillStyle = 'rgb(0 0 0 / 0.35)';
+        ctx.fillRect(x, row * 32 + 28, 32, 4);
+      }
+    }
+  });
+  map.repeat.set(1 / 3.2, 1 / 3.6);
+  return { map, bumpMap: map, bumpScale: 1.2, roughness: 0.8 };
+}
+
+function clockFace() {
+  return draw(256, 256, (ctx) => {
+    ctx.fillStyle = '#fbf7ec';
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.translate(128, 128);
+    ctx.fillStyle = '#26231f';
+    const hand = (turn, from, to, width) => { ctx.save(); ctx.rotate(turn); ctx.fillRect(-width / 2, -to, width, to - from); ctx.restore(); };
+    for (let hour = 0; hour < 12; hour++) hand((hour / 12) * Math.PI * 2, hour % 3 ? 100 : 88, 114, hour % 3 ? 6 : 10);
+    hand(((8 + 0.5) / 12) * Math.PI * 2, -14, 62, 12); // half past eight, when the first lesson starts
+    hand(Math.PI, -14, 92, 8);
+  }, { repeat: false });
+}
+
+export function makeMaterials(schoolColor, { paintColor, trimColor, tilesColor }) {
   const standard = (options) => new THREE.MeshStandardMaterial(options);
   return {
     redBrick: standard(bricks([4, 52, 40], '#a08d80')),
     brownBrick: standard(bricks([12, 40, 37], '#9b8878')),
     stone: standard(stonePanels()),
+    paint: standard({ color: paintColor, roughness: 0.85 }),
+    trim: standard({ color: trimColor, roughness: 0.75 }),
+    tiles: standard({ ...roofTiles(), color: tilesColor }),
     white: standard({ color: '#eeeae2', roughness: 0.75 }),
     concrete: standard(speckled([40, 6, 68], 14, 3, 5)),
     paving: standard(speckled([36, 10, 66], 16, 2.4, 4)),
@@ -170,6 +207,10 @@ export function makeMaterials(schoolColor) {
     clay: standard({ color: '#a4532f', roughness: 0.9 }),
     school: standard({ color: schoolColor, roughness: 0.55 }), // doors and the flag, in the school's own colour
     leaves: standard({ map: leafCard(), alphaTest: 0.4, side: THREE.DoubleSide, vertexColors: true, roughness: 0.9 }),
+    flag: standard({ color: schoolColor, roughness: 0.55, side: THREE.DoubleSide }),
+    court: standard({ color: '#2f6f8f', roughness: 0.8 }),
+    solar: standard({ color: '#16294d', roughness: 0.12, metalness: 0.7 }),
+    clock: standard({ map: clockFace(), roughness: 0.6, emissive: '#ffe9bd', emissiveIntensity: 0 }),
     lamp: standard({ color: '#fff3da', emissive: '#ffd08a', emissiveIntensity: 0 }),
   };
 }

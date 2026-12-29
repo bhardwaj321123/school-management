@@ -1,25 +1,28 @@
 /* The home page of the software itself. The schools have their own colours; here the sky is the colour. */
-.landing { --sky: #cfe2f3; --sky-low: #f3f6f8; --words: #13213a; --card: #fff; color: var(--words); background: var(--sky-low); overflow-x: clip; }
-.landing.night { --sky: #0b1230; --sky-low: #2b3767; --words: #f2f5ff; --card: #2a3768; }
+.landing { --sky: #cfe2f3; --sky-low: #f3f6f8; --words: #13213a; --card: #fff; --sheet: #fff; color: var(--words); background: var(--sky-low); overflow-x: clip; }
+.landing.night { --sky: #0b1230; --sky-low: #2b3767; --words: #f2f5ff; --card: #2a3768; --sheet: #2a3768; }
 .landing h1, .landing h2 { font-family: 'Anek Latin Variable', sans-serif; font-stretch: 112%; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
 .landing h2 { font-size: clamp(2.1rem, 5vw, 4rem); margin-bottom: 1rem; }
 
 .finder { position: relative; height: max(100svh, 46rem); overflow: hidden; background: linear-gradient(var(--sky), var(--sky-low) 78%); transition: color 0.8s; }
 .finder > .model { position: absolute; inset: 0; }
 .finder-text { position: relative; width: min(38rem, 100% - 2.5rem); margin: 0 auto; padding-top: clamp(1.6rem, 5vh, 3.6rem); text-align: center; pointer-events: none; }
-.finder-text > form, .finder-text > ul, .finder-start { pointer-events: auto; }
-.finder-start { margin-top: 1rem; }
-.finder-start a { display: inline-block; background: #fff; color: #13213a; font-weight: 600; padding: 0.7rem 1.3rem; border-radius: 0.8rem; text-decoration: none; box-shadow: 0 4px 18px rgb(20 40 80 / 0.14); }
+.finder-text > form, .finder-text > ul, .add-school { pointer-events: auto; }
+.add-school { display: flex; align-items: center; justify-content: center; gap: 0.6rem; width: fit-content; margin: 1.1rem auto 0; min-height: 3.5rem; padding: 0 1.8rem; border-radius: 1.1rem; background: #13213a; color: #fff; box-shadow: 0 4px 14px rgb(20 40 80 / 0.22); font-weight: 600; font-size: 1.1rem; text-decoration: none; transition: background 0.2s; }
+.add-school:hover { background: #24406f; }
+.add-school svg { transition: transform 0.3s; }
+.add-school:hover svg { transform: rotate(90deg); }
+.night .add-school { background: #fff; color: #13213a; }
 .wordmark { font-weight: 600; margin-bottom: clamp(0.8rem, 3vh, 1.8rem); }
 .finder h1 { font-size: clamp(2.9rem, 7vw, 5.6rem); margin: 0 -8rem 1.4rem; }
-.finder form { display: flex; align-items: center; gap: 0.8rem; background: var(--card); border-radius: 1rem; padding: 0 1.2rem; box-shadow: 0 18px 50px rgb(20 40 80 / 0.18); }
+.finder form { display: flex; align-items: center; gap: 0.8rem; background: var(--card); border-radius: 3rem; padding: 0 1.6rem; box-shadow: 0 10px 36px rgb(20 40 80 / 0.16); }
 .finder form:focus-within { outline: 3px solid #2f6fd0; outline-offset: 2px; }
 .finder input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: inherit; font-size: 1.25rem; height: 4rem; }
 .finder input:focus-visible { outline: 0; box-shadow: none; }
 .finder input::placeholder { color: inherit; opacity: 0.62; }
 .finder ul { list-style: none; margin: 0.7rem 0 0; padding: 0; display: grid; gap: 0.4rem; text-align: left; }
-.finder li a { display: flex; align-items: center; gap: 0.9rem; padding: 0.6rem 1rem; border-radius: 0.8rem; color: var(--words); text-decoration: none; background: color-mix(in srgb, var(--card) 62%, transparent); backdrop-filter: blur(10px); transition: background 0.2s, color 0.2s; }
-.finder li a[aria-current='true'] { background: var(--main); color: #fff; }
+.finder li a { display: flex; align-items: center; gap: 0.9rem; padding: 0.6rem 1.2rem; border-radius: 1.4rem; color: var(--words); text-decoration: none; background: color-mix(in srgb, var(--sheet) 80%, transparent); transition: background 0.2s, color 0.2s; }
+.finder li a[aria-current='true'] { background: var(--main); color: var(--on-main); }
 .finder li span { flex: 1; min-width: 0; line-height: 1.25; }
 .finder li strong, .finder li small { display: block; }
 .finder li a > svg:last-child { transition: transform 0.2s; }
@@ -59,14 +62,14 @@
 .yours-colors, .yours-buildings { display: flex; flex-wrap: wrap; gap: 0.6rem; }
 .yours-colors button { width: 2.9rem; height: 2.9rem; border-radius: 50%; border: 3px solid var(--card); transition: transform 0.15s; }
 .yours-colors button:hover { transform: scale(1.1); }
+.yours-text > div { max-width: 100%; }
 .yours-colors [aria-pressed='true'] { outline: 3px solid var(--words); }
-.yours-buildings button { min-height: 2.9rem; padding: 0 1.2rem; border: 2px solid currentColor; border-radius: 0.7rem; background: none; color: inherit; font-weight: 600; }
-.yours-buildings [aria-pressed='true'] { background: var(--main); border-color: var(--main); color: #fff; }
+.yours-buildings button { min-height: 2.9rem; padding: 0 1.2rem; border: 1px solid currentColor; border-radius: 0.7rem; background: none; color: inherit; font-weight: 600; }
+.yours-buildings [aria-pressed='true'] { background: var(--main); border-color: var(--main); color: var(--on-main); }
 
 .landing-end { background: #13213a; color: #fff; padding: 5rem clamp(1.25rem, 6vw, 6rem); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1.5rem; }
 .landing-end h2 { margin: 0; }
-.landing-button { background: #fff; color: #13213a; font-weight: 600; font-size: 1.15rem; padding: 1rem 1.8rem; border-radius: 0.8rem; text-decoration: none; }
-html:has(.landing) { scroll-behavior: smooth; }
+.landing-button { background: #fff; color: #13213a; font-weight: 600; font-size: 1.15rem; padding: 1rem 1.8rem; border-radius: 3rem; text-decoration: none; }
 
 @media (max-width: 900px) {
   .finder { height: max(100svh, 44rem); }

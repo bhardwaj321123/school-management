@@ -4,13 +4,14 @@ import { useMemo, useState } from 'react';
 import { Link, Navigate } from 'react-router';
 import { api } from '../api.js';
 import { useAuth } from '../AuthContext.jsx';
+import { designOf } from '../model/designs.js';
 import SchoolModel from '../components/SchoolModel.jsx';
 import Status from '../components/Status.jsx';
 import { groupBy } from '../format.js';
 import { useSchool } from '../SchoolContext.jsx';
 import { useFetch } from '../useFetch.js';
 
-// The four storeys of the building, from the ground up. Little ones do not climb stairs.
+// The parts of the school, from the ground up. A building with fewer or more floors shares them out. Little ones do not climb stairs.
 const STOREYS = [
   ['Pre-primary', ['Nursery', 'LKG', 'UKG']],
   ['Primary', ['1', '2', '3', '4', '5']],
@@ -25,7 +26,8 @@ export default function Classes() {
   const { data: classes, error, reload } = useFetch('/classes');
   const [openGrade, setOpenGrade] = useState(() => sessionStorage.getItem('openGrade'));
   const [storey, setStorey] = useState(null);
-  const model = useMemo(() => [{ name: school.name, building: school.building, color: school.main_color }], [school]);
+  const model = useMemo(() => [{ name: school.name, building: school.building, design: school.design, color: school.main_color }], [school]);
+  const { floors } = designOf(school);
   if (!classes?.length) return <Status error={error} data={classes} empty="You have no classes yet." />;
   if (user.role === 'student') return <Navigate to={`/classes/${classes[0].id}`} replace />;
 
@@ -70,7 +72,7 @@ export default function Classes() {
             );
           })}
         </ol>
-        <SchoolModel schools={model} lifted={storey} intro={false} />
+        <SchoolModel schools={model} lifted={storey === null ? null : Math.round((storey * (floors - 1)) / 3)} intro={false} />
       </div>
     </>
   );

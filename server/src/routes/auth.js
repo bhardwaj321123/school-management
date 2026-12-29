@@ -8,7 +8,7 @@ import { makeLink, readLink } from '../emailLinks.js';
 import { HttpError } from '../errors.js';
 import { emailFromGoogle } from '../google.js';
 import { disconnect } from '../live.js';
-import { canSendMail, sendMail } from '../mail.js';
+import { canSendMail, sendMail, showsMailInLog } from '../mail.js';
 import { clearLoginCookie, notInDemo, requireLogin, sendLoginCookie } from '../middleware/auth.js';
 import { canReceiveMail } from '../loginNames.js';
 import { hashPassword } from '../passwords.js';
@@ -54,7 +54,7 @@ router.post('/login', loginLimit, async (req, res) => {
 
 // The login page asks for this to know whether to show the Google button, or the buttons of the public demo.
 router.get('/config', (req, res) => res.json({
-  googleClientId: process.env.GOOGLE_CLIENT_ID || null, isDemo: isDemoSchool(), canResetPassword: canSendMail,
+  googleClientId: process.env.GOOGLE_CLIENT_ID || null, isDemo: isDemoSchool(), canResetPassword: canSendMail, showsMailInLog,
 }));
 
 // Google proves the email address. The account itself must already exist:

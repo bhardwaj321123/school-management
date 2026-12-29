@@ -66,5 +66,5 @@ export async function listedSchools() {
 // What anyone may know about the school before logging in: its name, look and home page text.
 export async function readSchool() {
   const [school] = await query('SELECT * FROM school');
-  return school;
+  return { ...school, design: school.design && JSON.parse(school.design) };
 }

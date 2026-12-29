@@ -1,23 +1,25 @@
-import { ArrowRight, Search } from 'lucide-react';
+import { ArrowRight, Plus, Search } from 'lucide-react';
 import { AnimatePresence, motion, useMotionValueEvent, useScroll } from 'motion/react';
 import { useEffect, useRef, useState } from 'react';
 import Crest from '../components/Crest.jsx';
 import SchoolModel, { DayNight } from '../components/SchoolModel.jsx';
-import { themeOf } from '../theme.js';
+import { CHOICES } from '../model/designs.js';
+import { applyTheme, themeOf } from '../theme.js';
 import '../landing.css';
 
 const MOST_MODELS = 2; // more buildings than this would be slow on a phone
-const asModel = (school) => ({ name: school.name, building: school.building, color: school.main_color });
+const asModel = (school) => ({ name: school.name, building: school.building, design: school.design, color: school.main_color });
 
 // The home page of the software: find your school, or see what the software does.
 export default function Landing() {
   const [schools, setSchools] = useState(null);
   const [failed, setFailed] = useState(false);
   const [night, setNight] = useState(false);
-  const [canStart, setCanStart] = useState(false); // only on a server where visitors may start a school
+  const [canStart, setCanStart] = useState(false); // only on a server where visitors may add a school
 
   useEffect(() => {
     fetch('/api/signup').then((response) => response.json()).then(({ isOpen }) => setCanStart(Boolean(isOpen))).catch(() => {});
+    applyTheme();
     document.title = 'Education Management System';
     fetch('/api/schools').then((response) => (response.ok ? response.json() : Promise.reject())).then(setSchools).catch(() => setFailed(true));
   }, []);
@@ -30,7 +32,7 @@ export default function Landing() {
       <MakeItYours />
       <footer className="landing-end">
         <h2>Ready to go in?</h2>
-        {canStart && <a className="landing-button" href="/start">Start your own school</a>}
+        {canStart && <a className="landing-button" href="/start">Add a new school</a>}
         <a className="landing-button" href="#find" onClick={() => document.getElementById('school-search')?.focus({ preventScroll: true })}>Find your school</a>
       </footer>
     </main>
@@ -70,7 +72,7 @@ function Finder({ schools, failed, canStart, night, onNight }) {
 
   return (
     <section className="finder" id="find">
-      {shown.length > 0 && <SchoolModel schools={shown.map(asModel)} night={night} focus={place === -1 ? null : place} near={Boolean(leaving)} shift={[0, 0.22]} />}
+      {shown.length > 0 && <SchoolModel schools={shown.map(asModel)} night={night} focus={place === -1 ? null : place} near={Boolean(leaving)} shift={[0, 0.22 + 0.05 * Math.max(0, Math.min(5, schools.length) - 2)]} />}
       <div className="finder-text">
         <p className="wordmark">Education Management System</p>
         <h1>Find your school</h1>
@@ -88,7 +90,7 @@ function Finder({ schools, failed, canStart, night, onNight }) {
             {found.slice(0, 5).map((school) => (
               <motion.li key={school.code} layout initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
                 <a
-                  className="themed" style={themeOf(school)} data-style={school.style} href={`/${school.code}`} aria-current={school === chosen}
+                  className="themed" style={themeOf(school, night)} data-style={school.style} href={`/${school.code}`} aria-current={school === chosen}
                   onPointerEnter={() => setPicked(school)} onFocus={() => setPicked(school)}
                   onClick={(event) => { if (event.metaKey || event.ctrlKey) return; event.preventDefault(); open(school); }}
                 >
@@ -100,7 +102,7 @@ function Finder({ schools, failed, canStart, night, onNight }) {
             ))}
           </AnimatePresence>
         </ul>
-        {canStart && <p className="finder-start"><a href="/start">Start your own school</a></p>}
+        {canStart && <a className="add-school" href="/start"><Plus size={22} aria-hidden />Add a new school</a>}
       </div>
       <DayNight night={night} onChange={onNight} />
       <AnimatePresence>
@@ -179,23 +181,26 @@ const COLORS = ['#8c2531', '#0c3470', '#1f5130', '#5b2a6e', '#b4541a', '#0f6b6b'
 function MakeItYours() {
   const [name, setName] = useState('');
   const [color, setColor] = useState(COLORS[1]);
-  const [building, setBuilding] = useState('courtyard');
+  const [design, setDesign] = useState({ shape: 'hall', floors: 3, wall: 'paint', windows: 'arched', roof: 'tiles', tower: 'clock' });
+  const change = (part) => (event) => setDesign({ ...design, [part]: event.currentTarget.value });
   const [night, setNight] = useState(false);
   return (
-    <section className={`yours ${night ? 'night' : ''}`} style={themeOf({ main_color: color, accent_color: '#ffffff' })}>
+    <section className={`yours ${night ? 'night' : ''}`} style={themeOf({ main_color: color, accent_color: '#ffffff' }, night)}>
       <div className="yours-text">
         <h2>Put your name on it</h2>
-        <p>Every school has its own colours, logo, address and data. Try it here.</p>
+        <p>Every school has its own colours, logo, address and data. Try it here. The building editor in the app can do much more.</p>
         <label>Your school’s name<input type="text" maxLength={26} placeholder="Your school" value={name} onChange={(event) => setName(event.target.value)} /></label>
         <div className="yours-colors" role="group" aria-label="School colour">
           {COLORS.map((one) => <button key={one} style={{ background: one }} aria-label={`Colour ${one}`} aria-pressed={one === color} onClick={() => setColor(one)} />)}
         </div>
-        <div className="yours-buildings" role="group" aria-label="Building">
-          {[['redbrick', 'Red brick'], ['courtyard', 'Courtyard']].map(([value, label]) => <button key={value} aria-pressed={value === building} onClick={() => setBuilding(value)}>{label}</button>)}
-        </div>
+        {[['shape', 'Building'], ['roof', 'Roof'], ['wall', 'Walls']].map(([part, title]) => (
+          <div key={part} className="yours-buildings" role="group" aria-label={title}>
+            {Object.entries(CHOICES[part]).map(([value, label]) => <button key={value} value={value} aria-pressed={value === design[part]} onClick={change(part)}>{label}</button>)}
+          </div>
+        ))}
         <DayNight night={night} onChange={setNight} />
       </div>
-      <SchoolModel key={building} schools={[{ name: name.trim() || 'Your school', building, color }]} night={night} />
+      <SchoolModel schools={[{ name: name.trim() || 'Your school', building: 'redbrick', design, color }]} night={night} />
     </section>
   );
 }

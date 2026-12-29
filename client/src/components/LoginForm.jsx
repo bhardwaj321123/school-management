@@ -9,7 +9,7 @@ export default function LoginForm() {
   const [config, setConfig] = useState(null);
   useEffect(() => { api('/auth/config').then(setConfig).catch(() => {}); }, []); // the password form works without it
   const [hasForgotten, setHasForgotten] = useState(false);
-  if (hasForgotten) return <ForgotPassword canSendMail={config?.canResetPassword} onBack={() => setHasForgotten(false)} />;
+  if (hasForgotten) return <ForgotPassword canSendMail={config?.canResetPassword} isInLog={config?.showsMailInLog} onBack={() => setHasForgotten(false)} />;
   return config?.isDemo ? <DemoLogin /> : <PasswordLogin googleClientId={config?.googleClientId} onForgot={() => setHasForgotten(true)} />;
 }
 
@@ -64,7 +64,7 @@ function PasswordLogin({ googleClientId, onForgot }) {
   );
 }
 
-function ForgotPassword({ canSendMail, onBack }) {
+function ForgotPassword({ canSendMail, isInLog, onBack }) {
   const [message, setMessage] = useState(null);
 
   async function handleSubmit(event) {
@@ -72,7 +72,9 @@ function ForgotPassword({ canSendMail, onBack }) {
     try {
       const { email } = Object.fromEntries(new FormData(event.currentTarget));
       await api('/auth/forgot', { method: 'POST', body: { email } });
-      setMessage(`If ${email} has an account here, a link is on its way. It works for 30 minutes. Look in the spam folder too.`);
+      setMessage(isInLog
+        ? `Emails are not set up on this computer. If ${email} has an account here, the link is in the server's window or log file.`
+        : `If ${email} has an account here, a link is on its way. It works for 30 minutes. Look in the spam folder too.`);
     } catch (err) {
       setMessage(err.message);
     }

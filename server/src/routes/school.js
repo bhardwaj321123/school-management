@@ -1,6 +1,7 @@
 // The school's own name, look and home page. Everyone can read it, also before logging in.
 import { Router } from 'express';
 import { log } from '../activityLog.js';
+import { toDesign } from '../buildingDesign.js';
 import { today } from '../dates.js';
 import { query } from '../db.js';
 import { isDemoSchool } from '../demoMode.js';
@@ -51,15 +52,23 @@ router.put('/school', onlyAdmin, async (req, res) => {
     main_color: toColor(body.main_color),
     accent_color: toColor(body.accent_color),
     style: toChoice(body.style, ['classic', 'soft', 'modern'], 'Style'),
-    building: toChoice(body.building, ['redbrick', 'courtyard'], 'Building'),
   };
   // The name and texts are the first thing the next visitor sees, so in the public demo only the look can change.
-  const look = ['main_color', 'accent_color', 'style', 'building'];
+  const look = ['main_color', 'accent_color', 'style'];
   if (isDemoSchool()) for (const column of Object.keys(changes)) if (!look.includes(column)) delete changes[column];
 
   await query(`UPDATE school SET ${Object.keys(changes).map((column) => `${column} = ?`).join(', ')}`, Object.values(changes));
   await log(req.user, 'Changed the school’s name, look or home page');
   announceToAll(null, { schoolChanged: true }); // open pages change their colours at once
+  res.status(204).end();
+});
+
+// `building` is the ready-made building that comes closest. Its picture is shown on devices without 3D.
+router.put('/school/building', onlyAdmin, async (req, res) => {
+  const design = toDesign(req.body?.design);
+  await query('UPDATE school SET building = ?, design = ?', [design.shape === 'courtyard' ? 'courtyard' : 'redbrick', JSON.stringify(design)]);
+  await log(req.user, 'Changed the school’s 3D building');
+  announceToAll(null, { schoolChanged: true });
   res.status(204).end();
 });
 

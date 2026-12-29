@@ -14,7 +14,15 @@ export class Kit {
     this.random = makeRandom(31);
     this.place = new THREE.Matrix4(); // where the next blocks go, see at()
     this.parts = Array.from({ length: storeys + 1 }, () => new Map()); // the last one is the roof
-    this.leafSpots = [];
+    this.leafSpots = { ground: [], roof: [] };
+    this.leafPlace = 'ground';
+  }
+
+  // Leaves inside `plant` belong to the roof, so they go up with it when the building is opened.
+  onRoof(plant) {
+    this.leafPlace = 'roof';
+    plant();
+    this.leafPlace = 'ground';
   }
 
   // Runs `build` with its own zero point and direction, for example along one side of a building.
@@ -75,7 +83,71 @@ export class Kit {
       const drop = tall * (0.2 + this.random() * 0.5);
       this.box(storey, 'curtain', middle, y + top - drop, -0.33, windowWidth, drop, 0.03);
     }
-    if (ledge) this.box(storey, 'white', middle, y + sill - 0.12, 0.06, windowWidth + 0.4, 0.12, 0.3);
+    if (ledge) this.box(storey, 'trim', middle, y + sill - 0.12, 0.06, windowWidth + 0.4, 0.12, 0.3);
+  }
+
+  // Like windowBay, but the window has a round top.
+  archBay(storey, wall, x, width) {
+    const y = storey * STOREY;
+    const middle = x + width / 2;
+    const half = width * 0.31;
+    const [sill, spring] = [0.85, 2.0]; // where the glass starts, and where the round part starts
+    const arch = (size, target) => {
+      target.moveTo(-size, sill - (size - half));
+      target.lineTo(size, sill - (size - half));
+      target.lineTo(size, spring);
+      target.absarc(0, spring, size, 0, Math.PI, false);
+      target.closePath();
+      return target;
+    };
+    const solid = (shape, depth) => new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 9 });
+    const outline = new THREE.Shape([[-width / 2, 0], [width / 2, 0], [width / 2, STOREY], [-width / 2, STOREY]].map(([px, py]) => new THREE.Vector2(px, py)));
+    outline.holes.push(arch(half, new THREE.Path()));
+    this.add(storey, wall, solid(outline, WALL).translate(middle, y, -WALL));
+    const ring = arch(half + 0.14, new THREE.Shape());
+    ring.holes.push(arch(half, new THREE.Path()));
+    this.add(storey, 'trim', solid(ring, 0.16).translate(middle, y, -0.04));
+    this.add(storey, 'glass', new THREE.ShapeGeometry(arch(half, new THREE.Shape()), 9).translate(middle, y, -0.2));
+    for (const bar of [sill + 0.62, spring]) this.box(storey, 'frame', middle, y + bar, -0.19, half * 2, 0.07, 0.08);
+    this.box(storey, 'frame', middle, y + sill, -0.19, 0.07, spring + half - sill, 0.08);
+    this.box(storey, this.random() < 0.72 ? 'room' : 'darkRoom', middle, y + sill - 0.1, -1.3, half * 2 + 0.5, spring + half - sill + 0.2, 0.04);
+    this.box(storey, 'trim', middle, y + sill - 0.14, 0.06, half * 2 + 0.5, 0.14, 0.32);
+  }
+
+  roofSize = (width, depth) => ({ rise: Math.min(width, depth) * 0.3 + 0.4, over: 0.8 });
+
+  // A roof with four sloping sides. The picture of the tiles runs up each slope.
+  hipRoof(storey, material, x, y, z, width, depth, height) {
+    const { rise, over } = this.roofSize(width, depth);
+    const [w, d] = [width / 2 + over, depth / 2 + over];
+    const ridge = Math.max(0, Math.abs(w - d));
+    const [rx, rz] = w > d ? [ridge, 0] : [0, ridge];
+    const top = height ?? rise;
+    const [a, b, c, e] = [[-w, 0, d], [w, 0, d], [w, 0, -d], [-w, 0, -d]];
+    const [l, r] = [[-rx, top, rz], [rx, top, -rz]];
+    // Each side: its corners, with the first two along the edge of the roof.
+    const sides = w > d ? [[a, b, r, l], [b, c, r], [c, e, l, r], [e, a, l]] : [[a, b, l], [b, c, r, l], [c, e, r], [e, a, l, r]];
+    const positions = [];
+    const uvs = [];
+    for (const side of sides) {
+      const [from, to] = side.map((point) => new THREE.Vector3(...point));
+      const along = to.clone().sub(from).normalize();
+      const up = new THREE.Vector3();
+      const spot = (point) => {
+        const away = new THREE.Vector3(...point).sub(from);
+        const u = away.dot(along);
+        return [u, up.copy(away).addScaledVector(along, -u).length()];
+      };
+      for (let corner = 1; corner < side.length - 1; corner++) {
+        for (const point of [side[0], side[corner], side[corner + 1]]) { positions.push(...point); uvs.push(...spot(point)); }
+      }
+    }
+    const slopes = new THREE.BufferGeometry();
+    slopes.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    slopes.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    slopes.computeVertexNormals();
+    this.add(storey, material, slopes.translate(x, y + 0.25, z));
+    this.box(storey, 'trim', x, y, z, w * 2, 0.27, d * 2); // the edge under the tiles
   }
 
   // A floor with rooms and desks. You see them when the storeys above are lifted off.
@@ -105,7 +177,7 @@ export class Kit {
       const out = new THREE.Vector3(this.random() - 0.5, this.random() - 0.5, this.random() - 0.5).multiplyScalar(2);
       if (round) out.normalize().multiplyScalar(0.62 + this.random() * 0.38);
       const place = new THREE.Vector3(x + (out.x * width) / 2, y + (out.y * height) / 2, z + (out.z * depth) / 2);
-      this.leafSpots.push({ place, out: out.clone().setY(out.y + 0.45).normalize(), size: size * (0.7 + this.random() * 0.6), tone: 0.72 + (out.y + 1) * 0.2 + this.random() * 0.2 });
+      this.leafSpots[this.leafPlace].push({ place, out: out.clone().setY(out.y + 0.45).normalize(), size: size * (0.7 + this.random() * 0.6), tone: 0.72 + (out.y + 1) * 0.2 + this.random() * 0.2 });
     }
   }
 
@@ -150,17 +222,19 @@ export class Kit {
         const mesh = new THREE.Mesh(mergeGeometries(geometries), this.materials[name]);
         mesh.castShadow = name !== 'glass';
         mesh.receiveShadow = true;
+        mesh.userData.material = name;
         group.add(mesh);
       }
       return group;
     });
 
-    return { groups, plants: this.buildLeaves() };
+    if (this.leafSpots.roof.length) groups.at(-1).add(this.buildLeaves(this.leafSpots.roof));
+    return { groups, plants: this.buildLeaves(this.leafSpots.ground) };
   }
 
   // One big shape with all leaf cards, each turned in its own direction.
-  buildLeaves() {
-    const cards = this.leafSpots.map(({ place, out, size, tone }) => {
+  buildLeaves(spots) {
+    const cards = spots.map(({ place, out, size, tone }) => {
       const card = new THREE.PlaneGeometry(size, size).rotateX(this.random() * 3).rotateY(this.random() * 6).translate(place.x, place.y, place.z);
       card.setAttribute('normal', new THREE.Float32BufferAttribute([out, out, out, out].flatMap((v) => [v.x, v.y, v.z]), 3));
       card.setAttribute('color', new THREE.Float32BufferAttribute(new Array(12).fill(tone), 3));
@@ -168,6 +242,7 @@ export class Kit {
     });
     const plants = new THREE.Mesh(mergeGeometries(cards), this.materials.leaves);
     plants.castShadow = true; // no shadows on the leaves themselves: thousands of tiny ones only make a tree look dirty
+    plants.userData.material = 'leaves';
     return plants;
   }
 }

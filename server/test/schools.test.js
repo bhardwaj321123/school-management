@@ -60,7 +60,31 @@ test('only the admin can change the look, and only of their own school', async (
 test('a colour or style that could break the page is refused', async () => {
   await admin1.put('/api/school1/school').send({ ...LOOK, main_color: 'red;}' }).expect(400);
   await admin1.put('/api/school1/school').send({ ...LOOK, style: 'other' }).expect(400);
-  await admin1.put('/api/school1/school').send({ ...LOOK, building: 'castle' }).expect(400);
+});
+
+const DESIGN = {
+  shape: 'wings', floors: 3, bays: 7, wall: 'paint', windows: 'arched', roof: 'tiles', tower: 'clock', trees: 'many',
+  paintColor: '#D9E4DC', trimColor: '#f3ede0', tilesColor: '#35506e', bus: true, flag: true, solar: false, court: true,
+};
+
+test('the admin can change the building, and everyone sees it, also before login', async () => {
+  await admin1.put('/api/school1/school/building').send({ design: { ...DESIGN, note: 'not a part' } }).expect(204);
+  assert.deepEqual((await anonymous().get('/api/school1/school')).body.design, { ...DESIGN, paintColor: '#d9e4dc' });
+  assert.equal((await anonymous().get('/api/school2/school')).body.design, null);
+});
+
+test('only the admin of the school can change its building', async () => {
+  await (await loginAs('principal')).put('/api/school1/school/building').send({ design: DESIGN }).expect(403);
+  await (await loginAs('teacher')).put('/api/school1/school/building').send({ design: DESIGN }).expect(403);
+  await anonymous().put('/api/school1/school/building').send({ design: DESIGN }).expect(401);
+  await admin2.put('/api/school1/school/building').send({ design: DESIGN }).expect(401);
+});
+
+test('a building with an unknown part, size or colour is refused', async () => {
+  const wrong = [{ shape: 'castle' }, { floors: 40 }, { floors: 2.5 }, { bays: 1 }, { roof: ['flat'] }, { paintColor: 'red;}' }, { tilesColor: null }];
+  for (const part of wrong) await admin1.put('/api/school1/school/building').send({ design: { ...DESIGN, ...part } }).expect(400);
+  await admin1.put('/api/school1/school/building').send({}).expect(400);
+  await admin1.put('/api/school1/school/building').send({ design: 'wings' }).expect(400);
 });
 
 test('the logo is saved in the right school, and can be removed', async () => {

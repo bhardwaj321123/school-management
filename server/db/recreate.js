@@ -7,7 +7,7 @@ import { listSchools } from '../src/schools.js';
 
 // Changes to the tables since the first version, oldest first. New ones go to the end, and old ones are never edited:
 // each school remembers how many it has, and gets only those that are missing. So nobody's data is lost.
-const UPDATES = ['001-fees.sql', '002-files.sql', '003-unlisted-schools.sql'];
+const UPDATES = ['001-fees.sql', '002-files.sql', '003-unlisted-schools.sql', '004-building-design.sql'];
 
 const readSql = (name) => readFile(new URL(`./${name}`, import.meta.url), 'utf8');
 

@@ -6,7 +6,7 @@ export default function Crest({ school, code, size = 56 }) {
   return (
     <svg className="crest" width={size} height={size} viewBox="0 0 48 48" aria-hidden>
       <path d="M4 3h40v21c0 11-8 17.5-20 21C12 41.5 4 35 4 24z" fill="var(--accent)" />
-      <text x="24" y="29" textAnchor="middle" fontSize="18" fontWeight="700" fill="var(--ink)" fontFamily="var(--display)">{lettersOf(school.name)}</text>
+      <text x="24" y="29" textAnchor="middle" fontSize="18" fontWeight="700" fill="var(--on-accent)" fontFamily="var(--display)">{lettersOf(school.name)}</text>
     </svg>
   );
 }

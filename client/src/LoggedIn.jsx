@@ -25,6 +25,7 @@ import Ratings from './pages/Ratings.jsx';
 import { FamilyReport, StudentReport } from './pages/Report.jsx';
 import Rules from './pages/Rules.jsx';
 import Salaries from './pages/Salaries.jsx';
+import SchoolBuilding from './pages/SchoolBuilding.jsx';
 import SchoolList from './pages/SchoolList.jsx';
 import SchoolPage from './pages/SchoolPage.jsx';
 import SchoolSettings from './pages/SchoolSettings.jsx';
@@ -100,6 +101,7 @@ export default function LoggedIn({ user }) {
                 <Route path="/users" element={<Users />} />
                 <Route path="/users/import" element={<SchoolList />} />
                 <Route path="/school/edit" element={<SchoolSettings />} />
+                <Route path="/school/building" element={<SchoolBuilding />} />
                 <Route path="/rules" element={<Rules />} />
                 <Route path="/activity" element={<Activity />} />
               </>
